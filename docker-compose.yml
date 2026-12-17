@@ -1,0 +1,177 @@
+# Slynk: qBittorrent behind a VPN (gluetun) + Jellyfin + the Slynk panel.
+# Copy .env.example to .env and fill it in before running `docker compose up -d`.
+# Anything specific to your machine (IP addresses, extra ports) belongs in .env or
+# docker-compose.override.yml, both of which are git-ignored.
+name: slynk
+
+x-hardened: &hardened
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: ["ALL"]
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "3" }
+
+services:
+  # --- Writes gluetun's control-server rules from your GLUETUN_API_KEY, then exits. The key may only call
+  # the three routes Slynk uses. Without this, the key could also read gluetun's settings, which include
+  # your WireGuard private key.
+  gluetun-auth:
+    image: busybox:1.37
+    restart: "no"
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    read_only: true
+    environment:
+      GLUETUN_API_KEY: ${GLUETUN_API_KEY:?Set GLUETUN_API_KEY in .env}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        umask 077
+        cat > /auth/config.toml <<EOF
+        [[roles]]
+        name = "slynk"
+        auth = "apikey"
+        apikey = "$$GLUETUN_API_KEY"
+        routes = ["GET /v1/vpn/status", "PUT /v1/vpn/status", "GET /v1/publicip/ip"]
+        EOF
+    volumes:
+      - gluetun_auth:/auth
+    mem_limit: 16m
+
+  # --- VPN: all torrent traffic leaves through here, behind gluetun's firewall kill switch.
+  gluetun:
+    <<: *hardened
+    image: qmcgaw/gluetun:v3
+    # NET_ADMIN is what makes the VPN and firewall work. The others (verified against the real image)
+    # let it manage its own files and start its DNS helper as an unprivileged user.
+    cap_add: ["NET_ADMIN", "CHOWN", "DAC_OVERRIDE", "FOWNER", "SETUID", "SETGID"]
+    devices: ["/dev/net/tun:/dev/net/tun"]
+    depends_on:
+      gluetun-auth: { condition: service_completed_successfully }
+    environment:
+      TZ: ${TZ:-Etc/UTC}
+      VPN_SERVICE_PROVIDER: ${VPN_SERVICE_PROVIDER:-nordvpn}
+      VPN_TYPE: ${VPN_TYPE:-wireguard}
+      WIREGUARD_PRIVATE_KEY: ${WIREGUARD_PRIVATE_KEY:?Set WIREGUARD_PRIVATE_KEY in .env (see docs/vpn-setup.md)}
+      SERVER_COUNTRIES: ${SERVER_COUNTRIES:-}
+      FIREWALL: "on"                      # the kill switch; never turn this off
+      FIREWALL_INPUT_PORTS: "8080,8000"   # qBittorrent WebUI + control server, reachable from the Slynk network only
+      DOT: "on"                           # DNS-over-TLS, sent through the tunnel
+      # Control server on the Slynk network only. Its auth rules come from gluetun-auth (below).
+      HTTP_CONTROL_SERVER_ADDRESS: ":8000"
+    volumes:
+      - ${SLYNK_DATA_DIR:-./data}/gluetun:/gluetun
+      - gluetun_auth:/gluetun/auth:ro
+    networks: [slynk]
+    mem_limit: 128m
+    pids_limit: 128
+
+  # --- qBittorrent shares gluetun's network namespace: it can ONLY reach the internet through the VPN.
+  qbittorrent:
+    <<: *hardened
+    image: lscr.io/linuxserver/qbittorrent:5.3.1
+    network_mode: "service:gluetun"
+    depends_on:
+      gluetun: { condition: service_healthy }
+    # The image starts as root only to prepare folders, then runs qBittorrent as PUID/PGID with
+    # no capabilities at all. These five are what that start-up step needs (verified against the image).
+    cap_add: ["CHOWN", "DAC_OVERRIDE", "FOWNER", "SETUID", "SETGID"]
+    environment:
+      PUID: ${PUID:-1000}
+      PGID: ${PGID:-1000}
+      TZ: ${TZ:-Etc/UTC}
+      WEBUI_PORT: "8080"
+      QBT_USERNAME: ${QBT_USERNAME:-slynk}
+      QBT_PASSWORD: ${QBT_PASSWORD:?Set QBT_PASSWORD in .env}
+    volumes:
+      - ${SLYNK_DATA_DIR:-./data}/qbittorrent:/config
+      - ${SLYNK_MEDIA_PATH:-./data/media}:/media
+      - ./docker/qbittorrent/10-slynk.sh:/custom-cont-init.d/10-slynk.sh:ro
+    tmpfs: ["/tmp:size=64m,noexec,nosuid,nodev"]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS -o /dev/null http://localhost:8080/ || exit 1"]
+      interval: 30s
+      timeout: 5s
+      start_period: 40s
+      retries: 3
+    mem_limit: 512m
+    pids_limit: 256
+
+  # --- Jellyfin: normal network so the TV can reach it. Sees the library read-only.
+  jellyfin:
+    <<: *hardened
+    image: jellyfin/jellyfin:12.4
+    user: "${PUID:-1000}:${PGID:-1000}"
+    ports:
+      - "${JELLYFIN_BIND:-127.0.0.1}:${JELLYFIN_PORT:-8096}:8096"
+    environment:
+      TZ: ${TZ:-Etc/UTC}
+      JELLYFIN_PublishedServerUrl: ${JELLYFIN_PUBLIC_URL:-}
+    volumes:
+      - ${SLYNK_DATA_DIR:-./data}/jellyfin/config:/config
+      - ${SLYNK_DATA_DIR:-./data}/jellyfin/cache:/cache
+      - ${SLYNK_MEDIA_PATH:-./data/media}/library:/media/library:ro
+    networks: [slynk]
+    mem_limit: ${JELLYFIN_MEM_LIMIT:-768m}
+    pids_limit: 512
+
+  # --- The Slynk panel.
+  slynk:
+    <<: *hardened
+    image: ${SLYNK_IMAGE:-slynk:local}
+    build:
+      context: .
+      args: { VERSION: local }
+    user: "${PUID:-1000}:${PGID:-1000}"
+    read_only: true
+    tmpfs: ["/tmp:size=32m,noexec,nosuid,nodev"]
+    ports:
+      - "${SLYNK_BIND:-127.0.0.1}:${SLYNK_PORT:-8443}:8443"
+    environment:
+      SLYNK_PASSWORD_HASH: "${SLYNK_PASSWORD_HASH:?Create one with docker run --rm -it slynk:local hashpw}"
+      SLYNK_SESSION_SECRET: ${SLYNK_SESSION_SECRET:-}
+      SLYNK_COOKIE_SECURE: ${SLYNK_COOKIE_SECURE:-false}
+      SLYNK_QBT_URL: http://gluetun:8080
+      SLYNK_QBT_USER: ${QBT_USERNAME:-slynk}
+      SLYNK_QBT_PASSWORD: ${QBT_PASSWORD}
+      SLYNK_GLUETUN_URL: http://gluetun:8000
+      SLYNK_GLUETUN_API_KEY: ${GLUETUN_API_KEY}
+      SLYNK_JELLYFIN_URL: http://jellyfin:8096
+      SLYNK_JELLYFIN_API_KEY: ${JELLYFIN_API_KEY:-}
+      SLYNK_JELLYFIN_PUBLIC_URL: ${JELLYFIN_PUBLIC_URL:-}
+      SLYNK_DISK_WARN_GB: ${DISK_WARN_GB:-30}
+      SLYNK_DISK_MIN_GB: ${DISK_MIN_GB:-15}
+      SLYNK_MAX_CONNECTIONS: ${MAX_CONNECTIONS:-100}
+      SLYNK_DOWNLOAD_LIMIT_KIB: ${DOWNLOAD_LIMIT_KIB:-0}
+      SLYNK_UPLOAD_LIMIT_KIB: ${UPLOAD_LIMIT_KIB:-0}
+      SLYNK_MAX_ACTIVE_DOWNLOADS: ${MAX_ACTIVE_DOWNLOADS:-3}
+      SLYNK_BLOCKED_EXTENSIONS: ${BLOCKED_EXTENSIONS:-}
+    volumes:
+      - ${SLYNK_MEDIA_PATH:-./data/media}:/media           # the only host path the panel can touch
+      - ${SLYNK_DATA_DIR:-./data}/slynk:/data
+    networks: [slynk]
+    mem_limit: 64m
+    pids_limit: 64
+
+  # --- Optional: scan the library with ClamAV. Run on demand:
+  #     docker compose --profile scan run --rm clamscan
+  # It needs about 1.5 GB of RAM while it runs, so don't run it next to a busy download on a small machine.
+  clamscan:
+    profiles: ["scan"]
+    image: clamav/clamav:stable
+    restart: "no"
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    entrypoint: ["/bin/sh", "-c", "freshclam --quiet && clamscan -r -i --max-filesize=2000M /media/library"]
+    volumes:
+      - ${SLYNK_MEDIA_PATH:-./data/media}/library:/media/library:ro
+    networks: [slynk]
+    mem_limit: 1600m
+
+volumes:
+  gluetun_auth:
+
+networks:
+  slynk:
+    name: slynk_net

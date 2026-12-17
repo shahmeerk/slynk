@@ -17,7 +17,7 @@ import (
 // QBT fakes the qBittorrent Web API.
 type QBT struct {
 	User, Pass string
-	NewAPI     bool // answer stop/start (v5) instead of pause/resume (v4)
+	NewAPI     bool // answer stop/start and 204/401 logins (v5) instead of pause/resume and "Ok."/"Fails." (v4)
 	OnDelete   func(contentPath string)
 
 	mu       sync.Mutex
@@ -109,10 +109,19 @@ func (q *QBT) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Path == "/api/v2/auth/login" {
 		_ = r.ParseForm()
 		if r.Form.Get("username") != q.User || r.Form.Get("password") != q.Pass {
-			_, _ = w.Write([]byte("Fails."))
+			if q.NewAPI {
+				http.Error(w, "Unauthorized", http.StatusUnauthorized)
+			} else {
+				_, _ = w.Write([]byte("Fails."))
+			}
 			return
 		}
 		q.logins++
+		if q.NewAPI { // real qBittorrent 5.x: 204, no cookie unless logged in
+			http.SetCookie(w, &http.Cookie{Name: "SID", Value: "ok", Path: "/"})
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
 		http.SetCookie(w, &http.Cookie{Name: "SID", Value: "ok", Path: "/"})
 		_, _ = w.Write([]byte("Ok."))
 		return

@@ -1,0 +1,13 @@
+.git
+.github
+.env
+.env.*
+data
+dev/data
+deploy/private
+e2e
+docs
+brand
+bin
+node_modules
+*.md

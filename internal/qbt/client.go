@@ -47,10 +47,12 @@ func (c *Client) login(ctx context.Context) error {
 	}
 	defer resp.Body.Close()
 	body, _ := io.ReadAll(io.LimitReader(resp.Body, 1024))
-	if resp.StatusCode == http.StatusForbidden {
+	switch {
+	case resp.StatusCode == http.StatusForbidden:
 		return errors.New("qBittorrent refused the login (too many failed attempts?)")
-	}
-	if resp.StatusCode != http.StatusOK || strings.TrimSpace(string(body)) != "Ok." {
+	case resp.StatusCode == http.StatusNoContent: // qBittorrent 5.x: success has no body
+	case resp.StatusCode == http.StatusOK && strings.TrimSpace(string(body)) == "Ok.": // qBittorrent 4.x
+	default: // 401 on 5.x, or 200 "Fails." on 4.x
 		return errors.New("qBittorrent rejected the username or password")
 	}
 	return nil

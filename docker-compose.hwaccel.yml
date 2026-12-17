@@ -1,0 +1,9 @@
+# Optional: hardware video decoding/encoding for Jellyfin through the Intel/AMD GPU (VAAPI/QSV).
+# Enable it by adding this file to COMPOSE_FILE in .env, for example:
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.hwaccel.yml
+# and set RENDER_GID to your host's "render" group id:  getent group render | cut -d: -f3
+# Then switch hardware acceleration on in Jellyfin: Dashboard > Playback > Transcoding.
+services:
+  jellyfin:
+    devices: ["/dev/dri:/dev/dri"]
+    group_add: ["${RENDER_GID:?Set RENDER_GID in .env}"]
