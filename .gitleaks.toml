@@ -11,4 +11,5 @@ paths = [
   '''cmd/slynk-demo/.*''',
   '''e2e/.*''',
   '''Makefile''',
+  '''dev/data/.*''',
 ]
