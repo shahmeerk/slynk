@@ -42,7 +42,7 @@ services:
   # --- VPN: all torrent traffic leaves through here, behind gluetun's firewall kill switch.
   gluetun:
     <<: *hardened
-    image: qmcgaw/gluetun:v3
+    image: qmcgaw/gluetun:1243
     # NET_ADMIN is what makes the VPN and firewall work. The others (verified against the real image)
     # let it manage its own files and start its DNS helper as an unprivileged user.
     cap_add: ["NET_ADMIN", "CHOWN", "DAC_OVERRIDE", "FOWNER", "SETUID", "SETGID"]
