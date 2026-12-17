@@ -52,15 +52,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
-      - uses: gitleaks/gitleaks-action@v2
-        env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+      # Scans the whole history every time (the action only scans the pushed range, which breaks after a rewrite).
+      - name: gitleaks
+        run: |
+          docker run --rm -v "$PWD:/repo" --entrypoint sh ghcr.io/gitleaks/gitleaks:latest \
+            -c 'git config --global --add safe.directory /repo && gitleaks git /repo --redact --no-banner'
 
   compose:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Compose file is valid with the example settings
-        run: |
-          cp .env.example .env
-          sed -i 's/^GLUETUN_API_KEY=$/GLUETUN_API_KEY=x/; s/^QBT_PASSWORD=$/QBT_PASSWORD=x/; s/^SLYNK_PASSWORD_HASH=$/SLYNK_PASSWORD_HASH=x/' .env
-          docker compose config --quiet
+        # Placeholders for the values .env.example leaves blank on purpose (real ones live only in your .env).
+        env: { GLUETUN_API_KEY: x, WIREGUARD_PRIVATE_KEY: x, QBT_PASSWORD: x, SLYNK_PASSWORD_HASH: x }
+        run: docker compose --env-file .env.example config --quiet
