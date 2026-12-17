@@ -9,6 +9,9 @@ updates:
   - package-ecosystem: docker-compose
     directory: /
     schedule: { interval: weekly }
+    ignore:
+      # gluetun's "v3" tag already follows every v3 release; its numbered build tags (e.g. "1243") are not newer versions.
+      - dependency-name: qmcgaw/gluetun
   - package-ecosystem: npm
     directory: /e2e
     schedule: { interval: weekly }
