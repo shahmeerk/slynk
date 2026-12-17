@@ -1,18 +1,22 @@
 /* Slynk design tokens. This is the single source of truth for colour, type, space and shape.
-   Dark is the default; light follows the system unless the user picks one (data-theme on <html>). */
+   Light is the default; dark follows the system unless the user picks one (data-theme on <html>). */
 
 @font-face { font-family: "Space Grotesk"; src: url("/fonts/space-grotesk-latin-wght-normal.woff2") format("woff2"); font-weight: 300 700; font-display: swap; }
 @font-face { font-family: "Inter"; src: url("/fonts/inter-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 @font-face { font-family: "JetBrains Mono"; src: url("/fonts/jetbrains-mono-latin-wght-normal.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
 
 :root {
-  /* Brand */
+  /* Brand (the logo keeps its violet-to-teal gradient) */
   --violet: #7c5cff;
-  --violet-hover: #9a80ff;
   --teal: #2ee6c5;
   --warning: #ffb547;
   --danger: #ff5c7a;
   --gradient: linear-gradient(135deg, #7c5cff 0%, #2ee6c5 100%);
+
+  /* Primary action: a bright lilac fill with dark ink text, the same in both themes */
+  --accent-fill: #bba7ff;
+  --accent-fill-hover: #a98fff;
+  --on-accent: #1b1240;
 
   /* Type */
   --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
@@ -21,70 +25,36 @@
 
   /* Space (8px grid), shape, motion */
   --s1: 8px; --s2: 16px; --s3: 24px; --s4: 32px; --s5: 40px; --s6: 48px;
-  --radius: 14px; --radius-sm: 10px; --radius-pill: 999px;
+  --radius: 24px; --radius-sm: 16px; --radius-pill: 999px;
   --ease: cubic-bezier(.2, .8, .2, 1);
   --dur: 180ms;
-  --topbar-h: 64px;
-
-  color-scheme: dark;
+  --topbar-h: 68px;
 }
 
-/* Dark (default) */
-:root, :root[data-theme="dark"] {
-  --bg: #0b0d12;            /* Ink */
-  --surface: #151922;
-  --raised: #1e2430;
-  --line: #2a3140;
-  --text: #e8ecf3;
-  --muted: #8a93a6;
-  --control: #67718a;               /* borders of inputs and switches (3:1) */
-
-  --accent: var(--violet);          /* decorative: focus rings, icons, bars */
-  --accent-text: #a995ff;           /* violet used as text/links on dark */
-  --ok: var(--teal);
-  --ok-text: var(--teal);
-  --warn-text: var(--warning);
-  --bad: var(--danger);
-  --bad-text: #ff7d95;
-
-  --on-gradient: #05060a;           /* text on the signature gradient */
-  --danger-fill: #ff5c7a;
-  --on-danger: #05060a;
-
-  --glass: rgb(11 13 18 / .72);
-  --shadow: 0 1px 0 rgb(255 255 255 / .03) inset, 0 8px 24px rgb(0 0 0 / .35);
-  --glow-ok: 0 0 0 1px rgb(46 230 197 / .5), 0 0 36px rgb(46 230 197 / .35);
-  --glow-bad: 0 0 0 1px rgb(255 92 122 / .45), 0 0 28px rgb(255 92 122 / .25);
-  --track-ok: rgb(46 230 197 / .16);
-  --track-bad: rgb(255 92 122 / .14);
-  --track-wait: rgb(255 181 71 / .14);
-}
-
-/* Light */
-:root[data-theme="light"] {
+/* Light (default) */
+:root, :root[data-theme="light"] {
   color-scheme: light;
-  --bg: #f7f8fb;
-  --surface: #ffffff;
-  --raised: #eef0f6;
-  --line: #d9dde8;
-  --text: #0f1320;
-  --muted: #566074;
-  --control: #7a8397;
+  --bg: #ffffff;
+  --surface: #f6f4fc;
+  --raised: #ebe7f8;
+  --line: #e2ddf0;
+  --text: #1b1240;
+  --muted: #5b5675;
+  --control: #8a84a3;               /* borders of inputs and switches (3:1) */
 
-  --accent: #6a4af0;
-  --accent-text: #5a3bea;
+  --accent: #6a4af0;                /* decorative: focus rings, icons, bars */
+  --accent-text: #5636d6;           /* links and highlighted text */
   --ok: #0c9a82;
   --ok-text: #066b5a;
   --warn-text: #8a5200;
   --bad: #d92d52;
   --bad-text: #b3203f;
 
-  --on-gradient: #05060a;
   --danger-fill: #d92d52;
   --on-danger: #ffffff;
 
-  --glass: rgb(247 248 251 / .78);
-  --shadow: 0 1px 2px rgb(15 19 32 / .06), 0 8px 24px rgb(15 19 32 / .08);
+  --glass: rgb(255 255 255 / .82);
+  --shadow: none;
   --glow-ok: 0 0 0 1px rgb(12 154 130 / .5), 0 0 28px rgb(46 230 197 / .35);
   --glow-bad: 0 0 0 1px rgb(217 45 82 / .45), 0 0 24px rgb(217 45 82 / .2);
   --track-ok: rgb(12 154 130 / .14);
@@ -92,16 +62,47 @@
   --track-wait: rgb(255 181 71 / .22);
 }
 
-@media (prefers-color-scheme: light) {
+/* Dark */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b0d12;
+  --surface: #151922;
+  --raised: #1e2430;
+  --line: #2a3140;
+  --text: #e8ecf3;
+  --muted: #8a93a6;
+  --control: #67718a;
+
+  --accent: #7c5cff;
+  --accent-text: #a995ff;
+  --ok: #2ee6c5;
+  --ok-text: #2ee6c5;
+  --warn-text: #ffb547;
+  --bad: #ff5c7a;
+  --bad-text: #ff7d95;
+
+  --danger-fill: #ff5c7a;
+  --on-danger: #05060a;
+
+  --glass: rgb(11 13 18 / .72);
+  --shadow: none;
+  --glow-ok: 0 0 0 1px rgb(46 230 197 / .5), 0 0 36px rgb(46 230 197 / .35);
+  --glow-bad: 0 0 0 1px rgb(255 92 122 / .45), 0 0 28px rgb(255 92 122 / .25);
+  --track-ok: rgb(46 230 197 / .16);
+  --track-bad: rgb(255 92 122 / .14);
+  --track-wait: rgb(255 181 71 / .14);
+}
+
+/* No choice made yet: follow the system */
+@media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
-    color-scheme: light;
-    --bg: #f7f8fb; --surface: #ffffff; --raised: #eef0f6; --line: #d9dde8; --text: #0f1320; --muted: #566074; --control: #7a8397;
-    --accent: #6a4af0; --accent-text: #5a3bea; --ok: #0c9a82; --ok-text: #066b5a; --warn-text: #8a5200;
-    --bad: #d92d52; --bad-text: #b3203f; --on-gradient: #05060a; --danger-fill: #d92d52; --on-danger: #ffffff;
-    --glass: rgb(247 248 251 / .78);
-    --shadow: 0 1px 2px rgb(15 19 32 / .06), 0 8px 24px rgb(15 19 32 / .08);
-    --glow-ok: 0 0 0 1px rgb(12 154 130 / .5), 0 0 28px rgb(46 230 197 / .35);
-    --glow-bad: 0 0 0 1px rgb(217 45 82 / .45), 0 0 24px rgb(217 45 82 / .2);
-    --track-ok: rgb(12 154 130 / .14); --track-bad: rgb(217 45 82 / .1); --track-wait: rgb(255 181 71 / .22);
+    color-scheme: dark;
+    --bg: #0b0d12; --surface: #151922; --raised: #1e2430; --line: #2a3140; --text: #e8ecf3; --muted: #8a93a6; --control: #67718a;
+    --accent: #7c5cff; --accent-text: #a995ff; --ok: #2ee6c5; --ok-text: #2ee6c5; --warn-text: #ffb547;
+    --bad: #ff5c7a; --bad-text: #ff7d95; --danger-fill: #ff5c7a; --on-danger: #05060a;
+    --glass: rgb(11 13 18 / .72);
+    --glow-ok: 0 0 0 1px rgb(46 230 197 / .5), 0 0 36px rgb(46 230 197 / .35);
+    --glow-bad: 0 0 0 1px rgb(255 92 122 / .45), 0 0 28px rgb(255 92 122 / .25);
+    --track-ok: rgb(46 230 197 / .16); --track-bad: rgb(255 92 122 / .14); --track-wait: rgb(255 181 71 / .14);
   }
 }

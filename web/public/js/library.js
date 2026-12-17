@@ -77,8 +77,9 @@ export function createLibrary(/** @type {() => Promise<void>} */ refreshState) {
         ),
       );
     const actions = h("div", { class: "tile-actions" });
+    if (e.jellyfinUrl)
+      actions.append(h("a", { class: "btn small primary", href: e.jellyfinUrl, target: "_blank", rel: "noopener" }, icon("tv"), "Watch on TV"));
     if (playable) actions.append(h("button", { class: "btn small", type: "button", onclick: () => previewDialog(e) }, icon("circle-play"), "Preview"));
-    if (e.jellyfinUrl) actions.append(h("a", { class: "btn small", href: e.jellyfinUrl, target: "_blank", rel: "noopener" }, icon("tv"), "Watch on TV"));
     actions.append(
       h("span", { class: "spacer" }),
       h(

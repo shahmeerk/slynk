@@ -21,23 +21,22 @@ Regenerate everything with `make brand`. Keep clear space around the mark equal 
 
 ## Colour
 
-Dark first. All tokens are in [`web/public/css/tokens.css`](../web/public/css/tokens.css), the single source of truth.
+Light first, with a dark theme that follows the system (or the toggle). All tokens are in [`web/public/css/tokens.css`](../web/public/css/tokens.css), the single source of truth. The logo keeps its violet-to-teal gradient; the interface uses one calm accent.
 
-| Token | Value | Use |
-|---|---|---|
-| Ink | `#0B0D12` | page background |
-| Surface | `#151922` | cards |
-| Raised | `#1E2430` | inputs, hover |
-| Line | `#2A3140` | borders |
-| Text | `#E8ECF3` | main text |
-| Muted | `#8A93A6` | secondary text |
-| Violet | `#7C5CFF` (hover `#9A80FF`) | primary actions |
-| Teal | `#2EE6C5` | "protected", success |
-| Warning | `#FFB547` | low disk |
-| Danger | `#FF5C7A` | destructive, "not protected" |
-| Gradient | 135° violet → teal | logo, accents |
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| Background | `#FFFFFF` | `#0B0D12` | page |
+| Surface | `#F6F4FC` | `#151922` | cards (flat, no border) |
+| Raised | `#EBE7F8` | `#1E2430` | secondary buttons, hover |
+| Text | `#1B1240` | `#E8ECF3` | main text |
+| Muted | `#5B5675` | `#8A93A6` | secondary text |
+| **Accent fill** | `#BBA7FF` (hover `#A98FFF`) | same | primary buttons, with **ink text** `#1B1240` |
+| Accent | `#6A4AF0` | `#7C5CFF` | focus rings, icons, progress bars |
+| Protected | `#0C9A82` | `#2EE6C5` | VPN on, success |
+| Warning | `#8A5200` text | `#FFB547` | low disk |
+| Danger | `#D92D52` | `#FF5C7A` | destructive, "not protected" |
 
-A light theme uses the same hues with adjusted values. **Every text/background pair meets WCAG AA in both themes**; `node scripts/contrast.mjs` checks this and runs in CI.
+**Every text/background pair meets WCAG AA in both themes**; `node scripts/contrast.mjs` checks this and runs in CI.
 
 ## Type
 
@@ -49,7 +48,8 @@ All three are self-hosted (no CDN). Licenses: `web/public/fonts/LICENSES.md`.
 
 ## Components
 
-- Cards: 14&nbsp;px radius, one-pixel line border.
+- Flat tinted cards with a 24&nbsp;px radius. Buttons and the segmented control are pills; the primary button is the lilac accent with dark ink text, and grows slightly on hover.
+- Big, heavy, tightly tracked headings (Space Grotesk) and generous space.
 - Top bar: translucent glass with a shield badge showing the VPN state.
 - The VPN control is a large pill switch: teal glow when on; red with "Torrents paused" when off.
 - Icons: [Lucide](https://lucide.dev) (ISC).

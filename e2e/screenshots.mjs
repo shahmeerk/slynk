@@ -45,10 +45,10 @@ const normal = demo(8471);
 await ready(8471);
 try {
   for (const [name, opts] of Object.entries({
-    desktop: { width: 1360, height: 900, scheme: "dark" },
-    "desktop-light": { width: 1360, height: 900, scheme: "light" },
-    mobile: { width: 390, height: 844, scheme: "dark", mobile: true },
-    "mobile-light": { width: 390, height: 844, scheme: "light", mobile: true },
+    desktop: { width: 1360, height: 900, scheme: "light" },
+    "desktop-dark": { width: 1360, height: 900, scheme: "dark" },
+    mobile: { width: 390, height: 844, scheme: "light", mobile: true },
+    "mobile-dark": { width: 390, height: 844, scheme: "dark", mobile: true },
   })) {
     const { ctx, page } = await session(8471, opts);
     if (name === "desktop") await page.screenshot({ path: join(out, "login.png") });
@@ -75,7 +75,7 @@ try {
   }
   // VPN off
   {
-    const { ctx, page } = await session(8471, { width: 1360, height: 900, scheme: "dark" });
+    const { ctx, page } = await session(8471, { width: 1360, height: 900, scheme: "light" });
     await login(page);
     await page.getByRole("switch").click();
     await page.locator(".switch[data-state=off]").waitFor();
@@ -90,7 +90,7 @@ try {
 const low = demo(8472, "-disk", "critical");
 await ready(8472);
 try {
-  const { ctx, page } = await session(8472, { width: 1360, height: 900, scheme: "dark" });
+  const { ctx, page } = await session(8472, { width: 1360, height: 900, scheme: "light" });
   await login(page);
   await page.screenshot({ path: join(out, "low-disk.png") });
   await ctx.close();

@@ -19,8 +19,8 @@ function vars(...selectors) {
 }
 const base = vars(":root {");
 const themes = {
-  dark: { ...base, ...vars(':root, :root[data-theme="dark"]') },
-  light: { ...base, ...vars(':root[data-theme="light"]') },
+  light: { ...base, ...vars(':root, :root[data-theme="light"]') },
+  dark: { ...base, ...vars(':root[data-theme="dark"]') },
 };
 
 function resolve(v, t) {
@@ -55,18 +55,19 @@ const pairs = [
   ["muted", "bg", 4.5, "muted text"],
   ["muted", "surface", 4.5, "muted on cards"],
   ["muted", "raised", 4.5, "muted on raised"],
-  ["accent-text", "surface", 4.5, "violet links"],
-  ["accent-text", "bg", 4.5, "violet links on page"],
+  ["accent-text", "surface", 4.5, "accent links"],
+  ["accent-text", "bg", 4.5, "accent links on page"],
   ["ok-text", "surface", 4.5, "success text"],
   ["ok-text", "bg", 4.5, "success text on page"],
   ["warn-text", "surface", 4.5, "warning text"],
   ["bad-text", "surface", 4.5, "danger text"],
   ["bad-text", "bg", 4.5, "danger text on page"],
-  ["on-gradient", "violet", 4.5, "button text on violet end"],
-  ["on-gradient", "teal", 4.5, "button text on teal end"],
+  ["on-accent", "accent-fill", 4.5, "primary button text"],
+  ["on-accent", "accent-fill-hover", 4.5, "primary button text, hovered"],
+  ["accent-text", "raised", 4.5, "links on raised"],
   ["on-danger", "danger-fill", 4.5, "text on danger button"],
   ["accent", "bg", 3, "focus ring / icons (UI 3:1)"],
-  ["accent", "surface", 3, "violet UI on cards"],
+  ["accent", "surface", 3, "accent UI on cards"],
   ["ok", "surface", 3, "teal UI on cards"],
   ["bad", "surface", 3, "red UI on cards"],
   ["control", "surface", 3, "input borders (UI 3:1)"],
