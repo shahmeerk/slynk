@@ -97,7 +97,7 @@ Slynk is built so that a mistake leaks as little as possible. The short version,
 
 ## FAQ
 
-**Is this legal?** See the disclaimer below. Slynk is a tool; what you download is on you.
+**Is this legal?** Slynk is a general-purpose tool, like a web browser or a download manager. Using it for content you have the right to download is fine; using it for anything else isn't. See [LEGAL.md](LEGAL.md).
 
 **Does it work without Docker?** The panel is a single binary, but the VPN isolation relies on Docker networking. Run the whole stack with Compose.
 
@@ -125,11 +125,13 @@ make dev-stack   # real qBittorrent + Jellyfin + panel with a fake VPN (needs Do
 
 How it all fits together: [docs/architecture.md](docs/architecture.md). Working on the code: [docs/development.md](docs/development.md). Contribution rules: [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Legal disclaimer
+## Legal
 
-Slynk is a general-purpose download manager and media front end. **Use it only for content you have the right to download and watch**: your own files, public-domain and openly licensed works, and material you are legally entitled to. The authors don't host, index or distribute any content, don't endorse infringement, and accept no responsibility for how you use the software. A VPN doesn't change what is lawful. You are responsible for following the laws that apply to you and your VPN provider's terms.
+Slynk is a general-purpose download manager and media front end. **Use it only for content you have the right to download and watch**: your own files, public-domain and openly licensed works, and material you are otherwise legally entitled to. Downloading with BitTorrent also uploads to others, so this applies to what you share, too.
 
-Slynk is not affiliated with qBittorrent, Jellyfin, gluetun, NordVPN, Mullvad, Proton or any other project named here.
+The project hosts, indexes and links to no content. It has no search or indexer integrations and won't accept any. You run your own copy and are responsible for how you use it. A VPN protects your privacy; it doesn't make anything lawful. The software is provided "as is", with no warranty and no liability (Apache-2.0, sections 7–8).
+
+Full notice: **[LEGAL.md](LEGAL.md)**. Slynk is not affiliated with qBittorrent, Jellyfin, gluetun, NordVPN, Mullvad, Proton or any other project named here.
 
 ## License
 

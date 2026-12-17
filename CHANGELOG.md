@@ -13,4 +13,5 @@ First public version.
 - qBittorrent settings enforced by the panel on every start (risky extensions skipped, autorun off, interface bound to the tunnel, connection and speed limits).
 - Watchdog that restarts qBittorrent if its VPN container is recreated.
 - Light and dark themes, mobile layout, WCAG AA contrast, Slynk branding and icons.
+- LEGAL.md (acceptable use, no-content policy, no warranty) and a short notice on the sign-in screen.
 - Test suite: Go unit and API tests, Playwright and axe browser tests, real-service dev stack.

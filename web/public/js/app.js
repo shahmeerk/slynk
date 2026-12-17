@@ -68,6 +68,7 @@ function showLogin(/** @type {string} */ note = "") {
         h("img", { class: "logo", src: "/img/icon.svg", alt: "" }),
         h("div", null, h("h1", null, "Slynk"), h("p", { class: "tagline" }, "Grab it. Stream it. Stay private.")),
         form,
+        h("p", { class: "legal-note" }, "Use Slynk only for content you have the right to download. You are responsible for what you download and share."),
       ),
     ),
   );

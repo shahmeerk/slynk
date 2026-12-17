@@ -4,8 +4,14 @@ labels: [bug]
 body:
   - type: markdown
     attributes: { value: "Please **don't** paste your `.env`, API keys, VPN keys or public IP. For a security problem, don't open an issue: see SECURITY.md." }
+  - type: checkboxes
+    attributes:
+      label: Acceptable use
+      options:
+        - label: "This isn't a request for help finding or obtaining content I don't have the right to download (see LEGAL.md)."
+          required: true
   - type: textarea
-    attributes: { label: What happened?, description: What did you expect instead? }
+    attributes: { label: "What happened?", description: "What did you expect instead?" }
     validations: { required: true }
   - type: textarea
     attributes: { label: Steps to reproduce }
