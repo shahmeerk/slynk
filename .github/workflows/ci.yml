@@ -9,7 +9,7 @@ jobs:
   go:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-go@v5
         with: { go-version-file: go.mod }
       - run: go vet ./...
@@ -20,7 +20,7 @@ jobs:
   web:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm, cache-dependency-path: e2e/package-lock.json }
       - run: npm ci
@@ -33,7 +33,7 @@ jobs:
     runs-on: ubuntu-latest
     needs: [go, web]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-go@v5
         with: { go-version-file: go.mod }
       - uses: actions/setup-node@v4
@@ -50,7 +50,7 @@ jobs:
   secrets:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { fetch-depth: 0 }
       # Scans the whole history every time (the action only scans the pushed range, which breaks after a rewrite).
       - name: gitleaks
@@ -61,7 +61,7 @@ jobs:
   compose:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Compose file is valid with the example settings
         # Placeholders for the values .env.example leaves blank on purpose (real ones live only in your .env).
         env: { GLUETUN_API_KEY: x, WIREGUARD_PRIVATE_KEY: x, QBT_PASSWORD: x, SLYNK_PASSWORD_HASH: x }
