@@ -150,27 +150,37 @@ services:
       SLYNK_UPLOAD_LIMIT_KIB: ${UPLOAD_LIMIT_KIB:-0}
       SLYNK_MAX_ACTIVE_DOWNLOADS: ${MAX_ACTIVE_DOWNLOADS:-3}
       SLYNK_BLOCKED_EXTENSIONS: ${BLOCKED_EXTENSIONS:-}
+      SLYNK_SCAN: ${SCAN_DOWNLOADS:-true}
     volumes:
       - ${SLYNK_MEDIA_PATH:-./data/media}:/media           # the only host path the panel can touch
       - ${SLYNK_DATA_DIR:-./data}/slynk:/data
+      - ${SLYNK_DATA_DIR:-./data}/scan:/scan
     networks: [slynk]
     mem_limit: 64m
     pids_limit: 64
 
-  # --- Optional: scan the library with ClamAV. Run on demand:
-  #     docker compose --profile scan run --rm clamscan
-  # It needs about 1.5 GB of RAM while it runs, so don't run it next to a busy download on a small machine.
-  clamscan:
-    profiles: ["scan"]
-    image: clamav/clamav:stable
-    restart: "no"
-    security_opt: ["no-new-privileges:true"]
-    cap_drop: ["ALL"]
-    entrypoint: ["/bin/sh", "-c", "freshclam --quiet && clamscan -r -i --max-filesize=2000M /media/library"]
+  # --- Virus-scans each finished download with ClamAV (never the rest of the library). Genuine video files
+  # are skipped; anything infected is moved to <media>/quarantine, which Jellyfin can't see. It idles at a
+  # few MB and needs about 1-1.5 GB only while ClamAV runs. Switch it off with SCAN_DOWNLOADS=false.
+  scanner:
+    <<: *hardened
+    image: ${SLYNK_SCANNER_IMAGE:-slynk-scanner:local}
+    build:
+      context: .
+      target: scanner
+      args: { VERSION: local }
+    user: "${PUID:-1000}:${PGID:-1000}"
+    read_only: true
+    tmpfs: ["/tmp:size=64m,noexec,nosuid,nodev"]
+    environment:
+      SLYNK_SCAN: ${SCAN_DOWNLOADS:-true}
     volumes:
-      - ${SLYNK_MEDIA_PATH:-./data/media}/library:/media/library:ro
-    networks: [slynk]
-    mem_limit: 1600m
+      - ${SLYNK_MEDIA_PATH:-./data/media}:/media          # reads downloads, moves threats to quarantine
+      - ${SLYNK_DATA_DIR:-./data}/scan:/scan              # requests and results, shared with the panel
+      - ${SLYNK_DATA_DIR:-./data}/clamav:/var/lib/clamav  # virus signatures (about 300 MB, updated daily)
+    networks: [slynk]                                     # signature updates go straight out, not through the VPN
+    mem_limit: 1536m
+    pids_limit: 64
 
 volumes:
   gluetun_auth:

@@ -29,7 +29,7 @@ e2e: demo-build ## Browser tests (Playwright) against the demo, incl. accessibil
 	cd e2e && npx playwright test --project=demo
 
 dev-stack: ## Start REAL qBittorrent + Jellyfin + panel with a fake VPN (needs Docker)
-	mkdir -p dev/data/{qbittorrent,jellyfin/config,jellyfin/cache,slynk,media/library}
+	mkdir -p dev/data/{qbittorrent,jellyfin/config,jellyfin/cache,slynk,scan,clamav,media/library}
 	chmod -R 777 dev/data
 	DEV_PASSWORD_HASH=$$(echo $(DEV_PASSWORD) | go run ./cmd/slynk hashpw) $(DEV_COMPOSE) up -d --build
 	node e2e/stack/bootstrap.mjs

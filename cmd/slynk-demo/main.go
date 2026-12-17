@@ -15,13 +15,16 @@ import (
 	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"slynk/internal/app"
 	"slynk/internal/auth"
 	"slynk/internal/config"
 	"slynk/internal/fakes"
+	slynkmedia "slynk/internal/media"
 	"slynk/internal/qbt"
+	"slynk/internal/scan"
 )
 
 func main() {
@@ -80,9 +83,23 @@ func main() {
 		cfg.DiskWarnBytes, cfg.DiskMinBytes = 1<<62, 1<<62
 	}
 
-	a := app.New(cfg)
+	// Virus scanning with the real scanner, but a stand-in for ClamAV (see demoClam).
+	cfg.ScanEnabled, cfg.ScanDir = true, filepath.Join(data, "scan")
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
+	sw := &scan.Worker{Dir: scan.Dir(cfg.ScanDir), MediaDir: media, DBDir: filepath.Join(data, "clamav"), Poll: 2 * time.Second, Run: demoClam}
+	must(os.MkdirAll(sw.DBDir, 0o755))
+	if !*empty {
+		must(sw.Dir.Init())
+		for _, f := range demoFilms {
+			_, err := sw.Dir.Enqueue(scan.Request{ID: slynkmedia.EntryID(f.cat, f.folder), Path: f.cat + "/" + f.folder, Name: f.folder})
+			must(err)
+		}
+		sw.Once(ctx) // results are ready before the first page load
+	}
+	go func() { _ = sw.Loop(ctx) }()
+
+	a := app.New(cfg)
 	a.Run(ctx)
 	go func() { // animate downloads
 		for range time.Tick(time.Second) {
@@ -138,6 +155,39 @@ func audio(codec, profile string, channels int, def bool) map[string]any {
 	return map[string]any{"Type": "Audio", "Codec": codec, "Profile": profile, "Channels": channels, "IsDefault": def}
 }
 
+// demoClam stands in for ClamAV: signatures "download" instantly, and only the planted sample file is a "virus".
+func demoClam(_ context.Context, name string, args ...string) ([]byte, int, error) {
+	var db, list string
+	for _, a := range args {
+		if v, ok := strings.CutPrefix(a, "--file-list="); ok {
+			list = v
+		}
+		if v, ok := strings.CutPrefix(a, "--config-file="); ok { // freshclam: the first line names the signature folder
+			conf, _ := os.ReadFile(v)
+			db, _ = strings.CutPrefix(strings.SplitN(string(conf), "\n", 2)[0], "DatabaseDirectory ")
+		}
+	}
+	if name == "freshclam" {
+		for _, f := range []string{"main.cvd", "daily.cvd"} {
+			_ = os.WriteFile(filepath.Join(db, f), nil, 0o644)
+		}
+		return nil, 0, nil
+	}
+	b, _ := os.ReadFile(list)
+	var out strings.Builder
+	for _, p := range strings.Split(strings.TrimSpace(string(b)), "\n") {
+		if filepath.Base(p) == "codec-pack.zip" {
+			out.WriteString(p + ": Eicar-Test-Signature FOUND\n")
+		}
+	}
+	if out.Len() > 0 {
+		return []byte(out.String()), 1, nil
+	}
+	return nil, 0, nil
+}
+
+var demoFilms []film
+
 func seed(media string, qb *fakes.QBT, jf *fakes.Jellyfin) {
 	films := []film{
 		{"Movies", "Big.Buck.Bunny.2008.1080p", "Big.Buck.Bunny.2008.1080p.mp4", []map[string]any{
@@ -149,6 +199,7 @@ func seed(media string, qb *fakes.QBT, jf *fakes.Jellyfin) {
 		{"Movies", "Cosmos.Laundromat.2015", "Cosmos.Laundromat.2015.mp4", nil},
 		{"TV", "Night.Sky.Documentary.S01", "Night.Sky.S01E01.mp4", nil},
 	}
+	demoFilms = films
 	clip := makeClip(media)
 	var items []fakes.JItem
 	for i, f := range films {
@@ -171,16 +222,19 @@ func seed(media string, qb *fakes.QBT, jf *fakes.Jellyfin) {
 			items = append(items, fakes.JItem{ID: fmt.Sprintf("%032x", i+1), Name: f.folder, Type: typ, Path: p, Streams: f.streams})
 		}
 		qb.Seed(qbt.Torrent{Hash: fmt.Sprintf("%040x", i+1), Name: f.folder, Category: f.cat, State: "stalledUP", Progress: 1,
-			Size: 800 << 20, Downloaded: 800 << 20, ContentPath: dir, AddedOn: past.Unix(), NumSeeds: 0})
+			Size: 800 << 20, Downloaded: 800 << 20, Uploaded: int64(i) * 37 << 20, ContentPath: dir, AddedOn: past.Unix(), NumSeeds: 0})
 	}
+	// a planted "virus" (harmless: the demo's stand-in for ClamAV flags it by name)
+	_ = os.MkdirAll(filepath.Join(media, "library", "Movies", "Sintel.2010.720p", "extras"), 0o755)
+	_ = os.WriteFile(filepath.Join(media, "library", "Movies", "Sintel.2010.720p", "extras", "codec-pack.zip"), []byte("demo"), 0o644)
 	// a risky file inside a download, to show the flag
 	risky := filepath.Join(media, "library", "Movies", "Tears.of.Steel.2012", "install-codec.exe")
 	_ = os.WriteFile(risky, []byte("x"), 0o644)
 	_ = os.Chtimes(risky, time.Now().Add(-45*time.Hour), time.Now().Add(-45*time.Hour))
 	jf.SetItems(items)
 	now := time.Now().Unix()
-	qb.Seed(qbt.Torrent{Hash: demoHash("ubuntu"), Name: "ubuntu-24.04.1-desktop-amd64.iso", Category: "Other", State: "downloading", Progress: 0.42, Size: 6_200 << 20, Downloaded: 2_604 << 20, DLSpeed: 8_400_000, ETA: 450, NumSeeds: 38, NumLeechs: 6, AddedOn: now - 600})
-	qb.Seed(qbt.Torrent{Hash: demoHash("elephants"), Name: "Elephants.Dream.2006.1080p.BluRay", Category: "Movies", State: "downloading", Progress: 0.07, Size: 1_800 << 20, Downloaded: 126 << 20, DLSpeed: 2_100_000, ETA: 800, NumSeeds: 11, NumLeechs: 2, AddedOn: now - 120})
+	qb.Seed(qbt.Torrent{Hash: demoHash("ubuntu"), Name: "ubuntu-24.04.1-desktop-amd64.iso", Category: "Other", State: "downloading", Progress: 0.42, Size: 6_200 << 20, Downloaded: 2_604 << 20, DLSpeed: 8_400_000, UPSpeed: 310_000, Uploaded: 96 << 20, ETA: 450, NumSeeds: 38, NumLeechs: 6, AddedOn: now - 600})
+	qb.Seed(qbt.Torrent{Hash: demoHash("elephants"), Name: "Elephants.Dream.2006.1080p.BluRay", Category: "Movies", State: "downloading", Progress: 0.07, Size: 1_800 << 20, Downloaded: 126 << 20, DLSpeed: 2_100_000, UPSpeed: 45_000, Uploaded: 4 << 20, ETA: 800, NumSeeds: 11, NumLeechs: 2, AddedOn: now - 120})
 	qb.Seed(qbt.Torrent{Hash: demoHash("public"), Name: "Public.Domain.Film.Collection.1920-1950", Category: "Movies", State: "stoppedDL", Progress: 0.61, Size: 14_000 << 20, Downloaded: 8_540 << 20, AddedOn: now - 4000})
 	qb.Seed(qbt.Torrent{Hash: demoHash("metropolis"), Name: "Metropolis.1927.Restored", Category: "Movies", State: "stalledDL", Progress: 0.18, Size: 3_100 << 20, Downloaded: 558 << 20, NumSeeds: 0, AddedOn: now - 2500})
 }

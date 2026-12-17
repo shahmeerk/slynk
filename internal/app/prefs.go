@@ -32,9 +32,13 @@ func (a *App) qbtPrefs() map[string]any {
 		"max_active_downloads":    a.cfg.MaxActiveDownloads,
 		"max_active_torrents":     a.cfg.MaxActiveDownloads + 3,
 		"max_active_uploads":      3,
-		"max_ratio_enabled":       true,
-		"max_ratio":               1.0,
-		"max_ratio_act":           0, // pause when the ratio is reached
+		// No seeding: a torrent stops the moment it completes (ratio 0, seeding time 0, action "stop").
+		// stopFinished in the supervisor backs this up for torrents that slip past it.
+		"max_ratio_enabled":        true,
+		"max_ratio":                0,
+		"max_seeding_time_enabled": true,
+		"max_seeding_time":         0,
+		"max_ratio_act":            0,
 
 		"excluded_file_names_enabled": true,
 		"excluded_file_names":         strings.Join(excluded, "\n"),

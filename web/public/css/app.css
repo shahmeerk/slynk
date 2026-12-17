@@ -202,6 +202,7 @@ label.lbl { display: block; margin-bottom: 6px; font-size: .875rem; font-weight:
 .poster img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .poster .initial { font: 700 3.5rem/1 var(--font-display); color: var(--control); }
 .poster .tag { position: absolute; left: 8px; top: 8px; z-index: 1; }
+.poster .tag[data-status="error"] { background: #b3203f; color: #fff; } /* solid: it sits on any poster */
 .tile-body { padding: 12px 14px 8px; display: grid; gap: 4px; flex: 1; align-content: start; }
 .tile-title { font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .tile-meta { font-size: .8125rem; color: var(--muted); }
@@ -215,6 +216,7 @@ label.lbl { display: block; margin-bottom: 6px; font-size: .875rem; font-weight:
 .qnote svg { flex: none; width: 14px; height: 14px; margin-top: 1px; }
 .qnote[data-level="ok"] { color: var(--ok-text); }
 .qnote[data-level="warn"] { color: var(--warn-text); }
+.qnote[data-level="bad"] { color: var(--bad-text); font-weight: 600; }
 .flag { display: inline-flex; align-items: center; gap: 6px; font-size: .75rem; font-weight: 600; color: var(--warn-text); background: var(--track-wait); padding: 2px 8px; border-radius: var(--radius-pill); width: fit-content; }
 .skeleton { background: linear-gradient(90deg, var(--surface), var(--raised), var(--surface)); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; border-radius: var(--radius); aspect-ratio: 2 / 3.6; }
 

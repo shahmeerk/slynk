@@ -5,7 +5,8 @@ import { clear, h, icon, setText } from "./dom.js";
 import { ago, bytes, initial } from "./format.js";
 import { confirmDialog, previewDialog, toast } from "./ui.js";
 
-/** @typedef {{ id: string, name: string, title: string, category: string, size: number, added: string, isDir: boolean, videos: { path: string, size: number, playable: boolean }[], flagged: string[], fileCount: number, poster?: string, inJellyfin: boolean, jellyfinUrl?: string, quality?: Quality }} Entry */
+/** @typedef {{ id: string, name: string, title: string, category: string, size: number, added: string, isDir: boolean, videos: { path: string, size: number, playable: boolean }[], flagged: string[], fileCount: number, poster?: string, inJellyfin: boolean, jellyfinUrl?: string, quality?: Quality, scan?: Scan }} Entry */
+/** @typedef {{ state: "queued" | "scanning" | "offline" | "clean" | "infected" | "error", scanned?: number, skipped?: number, threats?: { file: string, signature: string }[], error?: string }} Scan */
 /** @typedef {{ badges: string[], notes?: { level: "ok" | "info" | "warn", text: string }[] }} Quality */
 
 export function createLibrary(/** @type {() => Promise<void>} */ refreshState) {
@@ -60,7 +61,8 @@ export function createLibrary(/** @type {() => Promise<void>} */ refreshState) {
     const poster = h("div", { class: "poster" });
     if (e.poster) poster.append(h("img", { src: e.poster, alt: "", loading: "lazy", decoding: "async", width: 200, height: 300 }));
     else poster.append(h("span", { class: "initial", "aria-hidden": "true" }, initial(e.title)));
-    if (jf?.configured && !e.inJellyfin)
+    if (e.scan?.state === "infected") poster.append(h("span", { class: "pill tag", "data-status": "error" }, icon("shield-alert"), "Virus found"));
+    else if (jf?.configured && !e.inJellyfin)
       poster.append(h("span", { class: "pill tag", "data-status": "metadata" }, icon("loader-circle"), "Jellyfin is scanning"));
     const body = h(
       "div",
@@ -72,6 +74,8 @@ export function createLibrary(/** @type {() => Promise<void>} */ refreshState) {
       body.append(h("ul", { class: "badges", "aria-label": "Quality" }, ...e.quality.badges.map((b) => h("li", { class: "pill" }, b))));
     for (const n of e.quality?.notes ?? [])
       body.append(h("p", { class: "qnote", "data-level": n.level }, icon(n.level === "ok" ? "check" : n.level === "warn" ? "triangle-alert" : "info"), n.text));
+    const sn = scanNote(e.scan);
+    if (sn) body.append(h("p", { class: "qnote", "data-level": sn.level }, icon(sn.icon), sn.text));
     if (e.flagged.length)
       body.append(
         h(
@@ -127,4 +131,40 @@ export function createLibrary(/** @type {() => Promise<void>} */ refreshState) {
       rescan.hidden = !j.configured;
     },
   };
+}
+
+/**
+ * What to say about a download's virus scan.
+ * @param {Scan | undefined} s
+ * @returns {{ level: string, icon: string, text: string } | null}
+ */
+function scanNote(s) {
+  if (!s) return null;
+  switch (s.state) {
+    case "queued":
+      return { level: "info", icon: "clock", text: "Waiting for the virus scan." };
+    case "scanning":
+      return { level: "info", icon: "loader-circle", text: "Scanning for viruses…" };
+    case "offline":
+      return { level: "warn", icon: "shield-alert", text: "Waiting for the virus scanner, which isn't running." };
+    case "clean":
+      return {
+        level: "ok",
+        icon: "shield-check",
+        text: s.scanned
+          ? `No viruses found (${s.scanned} file${s.scanned === 1 ? "" : "s"} checked${s.skipped ? ", videos skipped" : ""}).`
+          : "No viruses found (only video files).",
+      };
+    case "infected": {
+      const files = (s.threats ?? []).map((t) => `${t.file} (${t.signature})`).join(", ");
+      return {
+        level: "bad",
+        icon: "shield-alert",
+        text: `Virus found and moved to quarantine: ${files}.${s.error ? ` ${s.error}` : " Delete this download if you don't trust it."}`,
+      };
+    }
+    case "error":
+      return { level: "warn", icon: "shield-alert", text: `Virus scan failed: ${s.error || "unknown error"}` };
+  }
+  return null;
 }

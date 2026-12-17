@@ -264,6 +264,9 @@ func (e Entry) Contains(p string) bool {
 	return p == e.AbsPath || strings.HasPrefix(p, e.AbsPath+string(filepath.Separator))
 }
 
+// EntryID is the id of the library entry for name in category cat.
+func EntryID(cat, name string) string { return encodeID(cat, name) }
+
 func encodeID(cat, name string) string {
 	return base64.RawURLEncoding.EncodeToString([]byte(cat + "/" + name))
 }

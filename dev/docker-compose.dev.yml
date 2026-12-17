@@ -75,10 +75,29 @@ services:
       SLYNK_DISK_WARN_GB: "0"
       SLYNK_DISK_MIN_GB: "0"
       SLYNK_MEDIA_DIR: /media
+      SLYNK_SCAN: "true"
     volumes:
       - ./data/media:/media
       - ./data/slynk:/data
+      - ./data/scan:/scan
     networks: [vpnnet, front]
+
+  # Real ClamAV with real signatures (downloaded once into dev/data/clamav).
+  scanner:
+    build: { context: .., target: scanner, args: { VERSION: dev } }
+    image: slynk-scanner:dev
+    restart: unless-stopped
+    user: "1000:1000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: ["/tmp:size=64m"]
+    volumes:
+      - ./data/media:/media
+      - ./data/scan:/scan
+      - ./data/clamav:/var/lib/clamav
+    networks: [front]           # signature updates need the internet
+    mem_limit: 1536m
 
 networks:
   vpnnet: { internal: true }    # no route to the internet

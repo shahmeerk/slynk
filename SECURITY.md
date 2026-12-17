@@ -31,6 +31,6 @@ Supported versions: the latest release only.
 
 ## Known limits
 
-- Slynk can't make an illegal or malicious file safe. Extension blocking is a first filter, not antivirus. An optional ClamAV profile (`docker compose --profile scan up`) is provided for scanning; it needs about 1.6&nbsp;GB of RAM, so it's off by default.
+- Slynk can't make an illegal or malicious file safe. Extension blocking is a first filter. Every finished download is also scanned with ClamAV and anything it flags is moved to quarantine, but no antivirus catches everything, and video files are skipped (players read them as data and never run them).
 - A `.torrent` URL is fetched by qBittorrent from inside the VPN network, so it can't reach your LAN. Only `http`/`https` is allowed and literal private, loopback and link-local IP addresses are refused. Slynk doesn't resolve host names, so a name that points at an internal address isn't blocked; from inside the VPN network that can only reach the other containers on the Docker network. Only the signed-in admin can submit URLs.
 - A VPN provider can see that you use their service. That's inherent.

@@ -124,6 +124,10 @@ test.describe
 
       // qBittorrent checks the files it finds and finishes straight away
       await expect(page.getByText(/^Finished \(1\)/)).toBeVisible({ timeout: 60_000 });
+      // ...and stops at once: nothing is seeded after a download completes
+      await expect
+        .poll(async () => (await (await page.request.get(`${PANEL}/api/state`)).json()).torrents[0]?.status, { timeout: 30_000, intervals: [1000] })
+        .toBe("done");
 
       await page.getByRole("link", { name: "Library" }).first().click();
       const tile = page.locator(".tile").filter({ hasText: "Slynk Test Film 2026" });
@@ -177,6 +181,54 @@ test.describe
       walk(join(media, "library/Other"));
       expect(found.some((f) => f.endsWith("run.exe"))).toBe(false);
       expect(found.some((f) => f.endsWith("ok.mp4"))).toBe(true);
+    });
+
+    test("finished downloads are virus-scanned by real ClamAV; threats go to quarantine", async ({ page }) => {
+      // Forget earlier runs' results so this download is scanned afresh.
+      for (const sub of ["results", "queue", "working"]) {
+        const d = join(root, "dev/data/scan", sub);
+        if (existsSync(d)) for (const f of readdirSync(d)) rmSync(join(d, f), { force: true });
+      }
+      rmSync(join(media, "quarantine"), { recursive: true, force: true });
+
+      // The EICAR test file: harmless, and detected by every antivirus as a test. Assembled here so the
+      // repository itself never contains it.
+      const eicar = Buffer.from(["X5O!P%@AP[4\\PZX54(P^)7CC)7}$", "EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*"].join(""));
+      const video = makeVideo();
+      const notes = Buffer.from("Just some notes.\n");
+      put("library/Other/Scan.Test/film.mp4", video);
+      put("library/Other/Scan.Test/notes.txt", notes);
+      put("library/Other/Scan.Test/eicar.txt", eicar);
+      await addTorrentFile(
+        page,
+        "Scan.Test.torrent",
+        makeTorrent("Scan.Test", [
+          { path: ["film.mp4"], data: video },
+          { path: ["notes.txt"], data: notes },
+          { path: ["eicar.txt"], data: eicar },
+        ]),
+        "Other",
+      );
+      await expect(page.getByText(/^Finished \(1\)/)).toBeVisible({ timeout: 60_000 });
+
+      await page.getByRole("link", { name: "Library" }).first().click();
+      const tile = page.locator(".tile").filter({ hasText: "Scan Test" });
+      await expect(tile.getByText("Virus found", { exact: true })).toBeVisible({ timeout: 180_000 });
+      await expect(tile.locator('.qnote[data-level="bad"]')).toContainText(/moved to quarantine: eicar\.txt \(.*eicar.*\)/i);
+
+      // the threat left the library; the clean file stayed; the video was never sent to ClamAV
+      expect(existsSync(join(media, "library/Other/Scan.Test/eicar.txt"))).toBe(false);
+      expect(existsSync(join(media, "library/Other/Scan.Test/notes.txt"))).toBe(true);
+      const [key] = readdirSync(join(media, "quarantine"));
+      expect(existsSync(join(media, "quarantine", key, "Other/Scan.Test/eicar.txt"))).toBe(true);
+      const result = JSON.parse(readFileSync(join(root, "dev/data/scan/results", `${key}.json`), "utf8"));
+      expect(result).toMatchObject({ status: "infected", scanned: 2, skipped: 1 });
+
+      // deleting the download also empties its quarantine folder
+      await tile.getByRole("button", { name: /^Delete for good/ }).click();
+      await page.getByRole("dialog").getByRole("button", { name: "Delete for good" }).click();
+      await expect(tile).toHaveCount(0);
+      expect(existsSync(join(media, "quarantine", key))).toBe(false);
     });
 
     test("the VPN switch pauses and resumes real torrents", async ({ page }) => {
