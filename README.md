@@ -123,7 +123,7 @@ make e2e         # browser and accessibility tests against the demo
 make dev-stack   # real qBittorrent + Jellyfin + panel with a fake VPN (needs Docker)
 ```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md).
+How it all fits together: [docs/architecture.md](docs/architecture.md). Working on the code: [docs/development.md](docs/development.md). Contribution rules: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Legal disclaimer
 

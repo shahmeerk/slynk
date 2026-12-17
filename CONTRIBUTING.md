@@ -2,6 +2,8 @@
 
 Thanks for helping! Slynk aims to stay **small, safe and boring to run**. Features that add RAM, privileges or surface area need a good reason.
 
+New here? Read [docs/architecture.md](docs/architecture.md) (how it works) and [docs/development.md](docs/development.md) (how to run, test and change it).
+
 ## Set up
 
 You need Go (see `go.mod`), Node 22+, Docker (only for the dev stack and image builds), and optionally `golangci-lint` and `gitleaks`.

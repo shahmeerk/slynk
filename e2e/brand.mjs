@@ -12,8 +12,6 @@ const dirs = { brand: join(root, "brand"), img: join(root, "web/public/img"), do
 for (const d of Object.values(dirs)) mkdirSync(d, { recursive: true });
 
 const C = { ink: "#0B0D12", brand: "#1B1240", lilac: "#BBA7FF", violet: "#7C5CFF", teal: "#2EE6C5", text: "#E8ECF3", lightText: "#1B1240" };
-const grad = (id) =>
-  `<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${C.violet}"/><stop offset="1" stop-color="${C.teal}"/></linearGradient>`;
 
 /**
  * The Slynk icon: two rounded links that interlock into an abstract S, with a play triangle in the
