@@ -19,12 +19,12 @@ const grad = (id) =>
  * The Slynk icon: two rounded links that interlock into an abstract S, with a play triangle in the
  * open space of the lower link. `id` keeps gradient/mask ids unique when several icons share a page.
  */
-function iconBody(id, { stroke = `url(#${id}g)`, play = C.teal, sw = 6, gap = 2.4 } = {}) {
+function iconBody(id, { stroke = C.violet, play = C.violet, sw = 6, gap = 2.4 } = {}) {
   const top = `<rect x="4" y="9" width="40" height="26" rx="13"/>`;
   const bot = `<rect x="20" y="29" width="40" height="26" rx="13"/>`;
   const cut = (shape, clip) =>
     `<mask id="${id}${clip}" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64"><rect width="64" height="64" fill="#fff"/><g clip-path="url(#${id}${clip}c)"><g fill="none" stroke="#000" stroke-width="${sw + gap * 2}">${shape}</g></g></mask>`;
-  return `<defs>${grad(id + "g")}
+  return `<defs>
     ${cut(bot, "m1")}${cut(top, "m2")}
     <clipPath id="${id}m1c"><circle cx="22.05" cy="35" r="8.5"/></clipPath><clipPath id="${id}m2c"><circle cx="41.95" cy="29" r="8.5"/></clipPath></defs>
   <g fill="none" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round">
@@ -35,19 +35,17 @@ const iconSvg = (id = "i", o) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Slynk">${iconBody(id, o)}</svg>\n`;
 
 /**
- * The wordmark: heavy, rounded, forward-leaning lowercase built from strokes. Tall x-height and open counters keep it
- * readable at favicon sizes. The "y" has a plain straight tail and carries the brand gradient.
+ * The wordmark: heavy, rounded, forward-leaning lowercase built from strokes, in one solid colour. Tall x-height and
+ * open counters keep it readable small. The "y" is a plain geometric y: two straight strokes meeting at the baseline.
  */
-function wordmarkBody(id, text) {
-  return `<defs><linearGradient id="${id}yg" gradientUnits="userSpaceOnUse" x1="66" y1="14" x2="78" y2="60"><stop offset="0" stop-color="${C.violet}"/><stop offset="1" stop-color="${C.teal}"/></linearGradient></defs><g transform="translate(0 47.5) skewX(-11) translate(0 -47.5)" fill="none" stroke-width="8.4" stroke-linecap="round" stroke-linejoin="round">
-  <g stroke="${text}">
+function wordmarkBody(_id, text) {
+  return `<g transform="translate(0 47.5) skewX(-11) translate(0 -47.5)" fill="none" stroke="${text}" stroke-width="8.4" stroke-linecap="round" stroke-linejoin="round">
    <path d="M24 21.5C22.2 18 19 15.7 14.5 15.7C9.5 15.7 6.6 18.2 6.6 22C6.6 26.2 10.5 27.5 15 28.7C19.8 30 23.5 31.8 23.5 36C23.5 40.6 19.5 43.3 14.5 43.3C9.8 43.3 6.4 41.2 5 37.3"/>
    <path d="M37 4.2V43.3"/>
-   <path d="M51 16V29.5C51 38 55 43.3 61.5 43.3C68 43.3 72 38 72 29.5V16"/>
+   <path d="M51 16L62.8 43M73 16L56 61"/>
    <path d="M86 16V43.3M86 27.5C86 19.7 90.5 15.7 96.5 15.7C102.5 15.7 106 19.7 106 26.5V43.3"/>
    <path d="M118 4.2V43.3M137 17.5L119 31.2M126.5 27.2L139 43.3"/>
-  </g>
-  <path d="M72 16V58" stroke="url(#${id}yg)"/></g>`;
+  </g>`;
 }
 const wordmarkSvg = (id, text) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -5 156 72" role="img" aria-label="slynk">${wordmarkBody(id, text)}</svg>\n`;
