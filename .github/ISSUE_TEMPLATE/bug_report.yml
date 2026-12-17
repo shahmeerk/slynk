@@ -1,0 +1,19 @@
+name: Bug report
+description: Something isn't working
+labels: [bug]
+body:
+  - type: markdown
+    attributes: { value: "Please **don't** paste your `.env`, API keys, VPN keys or public IP. For a security problem, don't open an issue: see SECURITY.md." }
+  - type: textarea
+    attributes: { label: What happened?, description: What did you expect instead? }
+    validations: { required: true }
+  - type: textarea
+    attributes: { label: Steps to reproduce }
+  - type: input
+    attributes: { label: Slynk version, description: "`docker compose exec slynk /slynk version`" }
+  - type: dropdown
+    attributes:
+      label: VPN provider
+      options: [NordVPN, Mullvad, ProtonVPN, Other / custom WireGuard, OpenVPN, None (not using Slynk's VPN)]
+  - type: textarea
+    attributes: { label: Relevant logs, description: "`docker compose logs --tail 50 slynk gluetun`. Remove anything private.", render: shell }

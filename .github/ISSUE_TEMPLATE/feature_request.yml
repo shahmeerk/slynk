@@ -1,0 +1,9 @@
+name: Feature request
+description: Suggest an idea
+labels: [enhancement]
+body:
+  - type: textarea
+    attributes: { label: What do you want to be able to do?, description: Describe the problem first, not the solution. }
+    validations: { required: true }
+  - type: textarea
+    attributes: { label: Anything you've tried or considered }

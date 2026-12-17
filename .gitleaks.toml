@@ -1,0 +1,14 @@
+title = "Slynk gitleaks config"
+
+[extend]
+useDefault = true
+
+# The dev stack and the demo use throwaway credentials that only ever exist on a developer's laptop.
+[[allowlists]]
+description = "Throwaway development and demo credentials"
+paths = [
+  '''dev/docker-compose\.dev\.yml''',
+  '''cmd/slynk-demo/.*''',
+  '''e2e/.*''',
+  '''Makefile''',
+]
