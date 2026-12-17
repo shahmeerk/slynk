@@ -57,6 +57,7 @@ internal/
   qbt/              qBittorrent WebUI API client (v4 and v5)
   gluetun/          gluetun control-server client
   jellyfin/         Jellyfin API client
+  quality/          turns Jellyfin's stream info into the Library's quality badges and playback notes (SLYNK_PLAYER)
   fakes/            in-memory qBittorrent / gluetun / Jellyfin used by tests and the demo
 web/
   static.go         serves web/public from the binary, with ETags and pre-gzipped assets

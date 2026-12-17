@@ -69,7 +69,7 @@ func main() {
 			"SLYNK_LISTEN": *listen, "SLYNK_PASSWORD_HASH": hash, "SLYNK_QBT_PASSWORD": "demo-qbt-pass", "SLYNK_GLUETUN_API_KEY": "demo-gluetun-key",
 			"SLYNK_MEDIA_DIR": media, "SLYNK_DATA_DIR": data, "SLYNK_QBT_URL": qs.URL, "SLYNK_GLUETUN_URL": gs.URL,
 			"SLYNK_JELLYFIN_URL": js.URL, "SLYNK_JELLYFIN_API_KEY": "demo-jellyfin-key", "SLYNK_JELLYFIN_PUBLIC_URL": "http://jellyfin.example:8096",
-			"SLYNK_DISK_MIN_GB": "0", "SLYNK_DISK_WARN_GB": "0",
+			"SLYNK_DISK_MIN_GB": "0", "SLYNK_DISK_WARN_GB": "0", "SLYNK_PLAYER": "firetv",
 		}[k]
 	})
 	must(err)
@@ -124,15 +124,30 @@ func demoHash(s string) string {
 	return h[:40]
 }
 
-type film struct{ cat, folder, file string }
+type film struct {
+	cat, folder, file string
+	streams           []map[string]any
+}
+
+// Stream info as Jellyfin reports it, so the library can show quality badges and playback notes.
+func video(w, h int, rangeType string) map[string]any {
+	return map[string]any{"Type": "Video", "Codec": "hevc", "Width": w, "Height": h, "VideoRangeType": rangeType, "BitRate": 30_000_000}
+}
+
+func audio(codec, profile string, channels int, def bool) map[string]any {
+	return map[string]any{"Type": "Audio", "Codec": codec, "Profile": profile, "Channels": channels, "IsDefault": def}
+}
 
 func seed(media string, qb *fakes.QBT, jf *fakes.Jellyfin) {
 	films := []film{
-		{"Movies", "Big.Buck.Bunny.2008.1080p", "Big.Buck.Bunny.2008.1080p.mp4"},
-		{"Movies", "Sintel.2010.720p", "Sintel.2010.720p.mp4"},
-		{"Movies", "Tears.of.Steel.2012", "Tears.of.Steel.2012.mp4"},
-		{"Movies", "Cosmos.Laundromat.2015", "Cosmos.Laundromat.2015.mp4"},
-		{"TV", "Night.Sky.Documentary.S01", "Night.Sky.S01E01.mp4"},
+		{"Movies", "Big.Buck.Bunny.2008.1080p", "Big.Buck.Bunny.2008.1080p.mp4", []map[string]any{
+			video(1920, 1080, "SDR"), audio("ac3", "", 6, true)}},
+		{"Movies", "Sintel.2010.720p", "Sintel.2010.720p.mp4", []map[string]any{
+			video(1280, 720, "SDR"), audio("dts", "DTS-HD MA", 6, true), audio("ac3", "", 6, false)}},
+		{"Movies", "Tears.of.Steel.2012", "Tears.of.Steel.2012.mp4", []map[string]any{
+			video(3840, 2160, "DOVIWithHDR10"), audio("eac3", "Dolby Digital Plus + Dolby Atmos", 6, true)}},
+		{"Movies", "Cosmos.Laundromat.2015", "Cosmos.Laundromat.2015.mp4", nil},
+		{"TV", "Night.Sky.Documentary.S01", "Night.Sky.S01E01.mp4", nil},
 	}
 	clip := makeClip(media)
 	var items []fakes.JItem
@@ -153,7 +168,7 @@ func seed(media string, qb *fakes.QBT, jf *fakes.Jellyfin) {
 			typ, p = "Series", dir
 		}
 		if i != 3 { // leave one unscanned to show the "Jellyfin is scanning" tag
-			items = append(items, fakes.JItem{ID: fmt.Sprintf("%032x", i+1), Name: f.folder, Type: typ, Path: p})
+			items = append(items, fakes.JItem{ID: fmt.Sprintf("%032x", i+1), Name: f.folder, Type: typ, Path: p, Streams: f.streams})
 		}
 		qb.Seed(qbt.Torrent{Hash: fmt.Sprintf("%040x", i+1), Name: f.folder, Category: f.cat, State: "stalledUP", Progress: 1,
 			Size: 800 << 20, Downloaded: 800 << 20, ContentPath: dir, AddedOn: past.Unix(), NumSeeds: 0})

@@ -1,4 +1,4 @@
-// Package jellyfin is a small Jellyfin API client: health, library refresh and posters.
+// Package jellyfin is a small Jellyfin API client: health, library refresh, posters and stream info.
 package jellyfin
 
 import (
@@ -13,6 +13,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"slynk/internal/quality"
 )
 
 // Client talks to Jellyfin with an API key.
@@ -123,6 +125,40 @@ func (c *Client) Items(ctx context.Context) ([]Item, error) {
 		out.Items[i].HasPoster = out.Items[i].Tags.Primary != ""
 	}
 	return out.Items, nil
+}
+
+// Streams returns the audio, video and subtitle streams Jellyfin found for each of ids (movies and videos).
+// Ask for a few dozen at a time: the answer for a big library is large.
+func (c *Client) Streams(ctx context.Context, ids []string) (map[string][]quality.Stream, error) {
+	if !c.Configured() {
+		return nil, errors.New("no Jellyfin API key set")
+	}
+	q := url.Values{
+		"Ids": {strings.Join(ids, ",")}, "Fields": {"MediaStreams"},
+		"EnableImages": {"false"}, "EnableTotalRecordCount": {"false"}, "EnableUserData": {"false"},
+	}
+	resp, err := c.req(ctx, http.MethodGet, "/Items?"+q.Encode(), nil)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = resp.Body.Close() }()
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("jellyfin answered %d listing streams", resp.StatusCode)
+	}
+	var out struct {
+		Items []struct {
+			ID           string           `json:"Id"`
+			MediaStreams []quality.Stream `json:"MediaStreams"`
+		}
+	}
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 16<<20)).Decode(&out); err != nil {
+		return nil, err
+	}
+	m := make(map[string][]quality.Stream, len(out.Items))
+	for _, it := range out.Items {
+		m[it.ID] = it.MediaStreams
+	}
+	return m, nil
 }
 
 // Poster streams an item's primary image into w. The caller must validate id.

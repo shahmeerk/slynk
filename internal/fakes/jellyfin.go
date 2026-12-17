@@ -11,8 +11,11 @@ import (
 	"sync"
 )
 
-// JItem is a fake library item.
-type JItem struct{ ID, Name, Type, Path string }
+// JItem is a fake library item. Streams are returned when asked for MediaStreams.
+type JItem struct {
+	ID, Name, Type, Path string
+	Streams              []map[string]any
+}
 
 // Jellyfin fakes the few Jellyfin endpoints Slynk uses.
 type Jellyfin struct {
@@ -58,9 +61,23 @@ func (j *Jellyfin) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		w.WriteHeader(http.StatusNoContent)
 	case r.URL.Path == "/Items":
+		q := r.URL.Query()
+		want := map[string]bool{}
+		for _, id := range strings.Split(q.Get("Ids"), ",") {
+			if id != "" {
+				want[id] = true
+			}
+		}
 		out := []map[string]any{}
 		for _, it := range j.Items {
-			out = append(out, map[string]any{"Id": it.ID, "Name": it.Name, "Type": it.Type, "Path": it.Path, "ImageTags": map[string]string{"Primary": "x"}})
+			if len(want) > 0 && !want[it.ID] {
+				continue
+			}
+			m := map[string]any{"Id": it.ID, "Name": it.Name, "Type": it.Type, "Path": it.Path, "ImageTags": map[string]string{"Primary": "x"}}
+			if strings.Contains(q.Get("Fields"), "MediaStreams") {
+				m["MediaStreams"] = it.Streams
+			}
+			out = append(out, m)
 		}
 		_ = json.NewEncoder(w).Encode(map[string]any{"Items": out})
 	case strings.HasPrefix(r.URL.Path, "/Items/") && strings.HasSuffix(r.URL.Path, "/Images/Primary"):

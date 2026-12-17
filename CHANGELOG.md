@@ -13,5 +13,6 @@ First public version.
 - qBittorrent settings enforced by the panel on every start (risky extensions skipped, autorun off, interface bound to the tunnel, connection and speed limits).
 - Watchdog that restarts qBittorrent if its VPN container is recreated.
 - Light and dark themes, mobile layout, WCAG AA contrast, Slynk branding and icons.
+- Library shows each title's resolution, HDR type and best audio track (Atmos, DTS:X, TrueHD…), from Jellyfin. With `PLAYER=firetv` it also says what plays untouched on a Fire TV Stick and what gets converted.
 - LEGAL.md (acceptable use, no-content policy, no warranty) and a short notice on the sign-in screen.
 - Test suite: Go unit and API tests, Playwright and axe browser tests, real-service dev stack.

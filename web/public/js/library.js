@@ -5,7 +5,8 @@ import { clear, h, icon, setText } from "./dom.js";
 import { ago, bytes, initial } from "./format.js";
 import { confirmDialog, previewDialog, toast } from "./ui.js";
 
-/** @typedef {{ id: string, name: string, title: string, category: string, size: number, added: string, isDir: boolean, videos: { path: string, size: number, playable: boolean }[], flagged: string[], fileCount: number, poster?: string, inJellyfin: boolean, jellyfinUrl?: string }} Entry */
+/** @typedef {{ id: string, name: string, title: string, category: string, size: number, added: string, isDir: boolean, videos: { path: string, size: number, playable: boolean }[], flagged: string[], fileCount: number, poster?: string, inJellyfin: boolean, jellyfinUrl?: string, quality?: Quality }} Entry */
+/** @typedef {{ badges: string[], notes?: { level: "ok" | "info" | "warn", text: string }[] }} Quality */
 
 export function createLibrary(/** @type {() => Promise<void>} */ refreshState) {
   const grid = h("ul", { class: "grid", "aria-label": "Library" });
@@ -67,6 +68,10 @@ export function createLibrary(/** @type {() => Promise<void>} */ refreshState) {
       h("div", { class: "tile-title", title: e.title }, e.title),
       h("div", { class: "tile-meta" }, `${e.category} · ${bytes(e.size)} · ${ago(e.added)}`),
     );
+    if (e.quality?.badges.length)
+      body.append(h("ul", { class: "badges", "aria-label": "Quality" }, ...e.quality.badges.map((b) => h("li", { class: "pill" }, b))));
+    for (const n of e.quality?.notes ?? [])
+      body.append(h("p", { class: "qnote", "data-level": n.level }, icon(n.level === "ok" ? "check" : n.level === "warn" ? "triangle-alert" : "info"), n.text));
     if (e.flagged.length)
       body.append(
         h(

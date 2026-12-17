@@ -21,6 +21,7 @@ import (
 	"slynk/internal/jellyfin"
 	"slynk/internal/media"
 	"slynk/internal/qbt"
+	"slynk/internal/quality"
 	"slynk/internal/vpn"
 	"slynk/web"
 )
@@ -45,6 +46,9 @@ type App struct {
 	itemsMu sync.Mutex
 	items   []jellyfin.Item
 	itemsAt time.Time
+
+	qualityMu sync.Mutex
+	quality   map[string]*quality.Report
 
 	static *web.Static
 }
