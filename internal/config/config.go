@@ -34,6 +34,7 @@ type Config struct {
 	JellyfinURL       string
 	JellyfinAPIKey    string
 	JellyfinPublicURL string
+	Player            string // what the owner watches on, for playback advice: see quality.Players
 
 	DiskWarnBytes int64
 	DiskMinBytes  int64
@@ -125,6 +126,7 @@ func LoadFrom(get func(string) string) (*Config, error) {
 		JellyfinURL:       strings.TrimRight(str("SLYNK_JELLYFIN_URL", "http://jellyfin:8096"), "/"),
 		JellyfinAPIKey:    str("SLYNK_JELLYFIN_API_KEY", ""),
 		JellyfinPublicURL: strings.TrimRight(str("SLYNK_JELLYFIN_PUBLIC_URL", ""), "/"),
+		Player:            strings.ToLower(str("SLYNK_PLAYER", "generic")),
 
 		DiskWarnBytes: int64(num("SLYNK_DISK_WARN_GB", 30)) * gib,
 		DiskMinBytes:  int64(num("SLYNK_DISK_MIN_GB", 15)) * gib,
@@ -161,6 +163,9 @@ func (c *Config) Validate() error {
 	}
 	if c.GluetunAPIKey == "" {
 		errs = append(errs, errors.New("SLYNK_GLUETUN_API_KEY is not set"))
+	}
+	if c.Player != "generic" && c.Player != "firetv" {
+		errs = append(errs, errors.New("SLYNK_PLAYER must be generic or firetv"))
 	}
 	if c.DiskMinBytes > c.DiskWarnBytes {
 		errs = append(errs, errors.New("SLYNK_DISK_MIN_GB must not be larger than SLYNK_DISK_WARN_GB"))

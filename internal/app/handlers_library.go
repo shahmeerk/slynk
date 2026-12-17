@@ -13,14 +13,16 @@ import (
 
 	"slynk/internal/jellyfin"
 	"slynk/internal/media"
+	"slynk/internal/quality"
 )
 
 // LibraryEntry is a library item plus what Jellyfin knows about it.
 type LibraryEntry struct {
 	media.Entry
-	Poster      string `json:"poster,omitempty"`
-	InJellyfin  bool   `json:"inJellyfin"`
-	JellyfinURL string `json:"jellyfinUrl,omitempty"`
+	Poster      string          `json:"poster,omitempty"`
+	InJellyfin  bool            `json:"inJellyfin"`
+	JellyfinURL string          `json:"jellyfinUrl,omitempty"`
+	Quality     *quality.Report `json:"quality,omitempty"`
 }
 
 var jfIDRe = regexp.MustCompile(`^[0-9a-fA-F-]{32,36}$`)
@@ -51,10 +53,16 @@ func (a *App) handleLibrary(w http.ResponseWriter, r *http.Request) {
 	}
 	items := a.jellyfinItems(r.Context())
 	out := make([]LibraryEntry, 0, len(list))
-	for _, e := range list {
+	var ids []string
+	itemOf := make([]string, len(list)) // Jellyfin id of each entry's movie or video, if any
+	for i, e := range list {
 		le := LibraryEntry{Entry: e}
 		if it := jellyfin.MatchPath(items, e.AbsPath); it != nil {
 			le.InJellyfin = true
+			if it.Type != "Series" {
+				ids = append(ids, it.ID)
+				itemOf[i] = it.ID
+			}
 			if it.HasPoster {
 				le.Poster = "/api/poster/" + it.ID
 			}
@@ -64,7 +72,49 @@ func (a *App) handleLibrary(w http.ResponseWriter, r *http.Request) {
 		}
 		out = append(out, le)
 	}
+	if len(ids) > 0 {
+		reports := a.qualityReports(r.Context(), ids)
+		for i, id := range itemOf {
+			if id != "" {
+				out[i].Quality = reports[id]
+			}
+		}
+	}
 	writeJSON(w, http.StatusOK, map[string]any{"entries": out})
+}
+
+// qualityReports returns a playback report per Jellyfin item id. Reports are kept: a file's streams don't change
+// (a replaced file gets a new item id). Missing ones are fetched in small batches.
+func (a *App) qualityReports(ctx context.Context, ids []string) map[string]*quality.Report {
+	a.qualityMu.Lock()
+	defer a.qualityMu.Unlock()
+	if a.quality == nil || len(a.quality) > 5000 {
+		a.quality = map[string]*quality.Report{}
+	}
+	var missing []string
+	for _, id := range ids {
+		if _, ok := a.quality[id]; !ok {
+			missing = append(missing, id)
+		}
+	}
+	for start := 0; start < len(missing) && start < 200; start += 40 {
+		batch := missing[start:min(start+40, len(missing))]
+		streams, err := a.jf.Streams(ctx, batch)
+		if err != nil {
+			slog.Debug("jellyfin streams", "err", err)
+			break
+		}
+		for _, id := range batch {
+			if s, ok := streams[id]; ok && len(s) > 0 {
+				a.quality[id] = quality.Assess(s, a.cfg.Player)
+			}
+		}
+	}
+	out := make(map[string]*quality.Report, len(ids))
+	for _, id := range ids {
+		out[id] = a.quality[id]
+	}
+	return out
 }
 
 func (a *App) handlePoster(w http.ResponseWriter, r *http.Request) {

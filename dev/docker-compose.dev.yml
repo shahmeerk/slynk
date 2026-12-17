@@ -71,6 +71,7 @@ services:
       SLYNK_GLUETUN_API_KEY: dev-gluetun-key
       SLYNK_JELLYFIN_URL: http://jellyfin:8096
       SLYNK_JELLYFIN_PUBLIC_URL: http://127.0.0.1:18096
+      SLYNK_PLAYER: firetv
       SLYNK_DISK_WARN_GB: "0"
       SLYNK_DISK_MIN_GB: "0"
       SLYNK_MEDIA_DIR: /media

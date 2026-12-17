@@ -44,6 +44,12 @@ func TestOverridesAndBadValues(t *testing.T) {
 	if _, err := LoadFrom(env(with("SLYNK_COOKIE_SECURE", "maybe"))); err == nil {
 		t.Fatal("bad bool accepted")
 	}
+	if c, err := LoadFrom(env(with("SLYNK_PLAYER", "FireTV"))); err != nil || c.Player != "firetv" {
+		t.Fatalf("player: %v %v", c, err)
+	}
+	if _, err := LoadFrom(env(with("SLYNK_PLAYER", "roku"))); err == nil {
+		t.Fatal("unknown player accepted")
+	}
 	m := with("SLYNK_DISK_MIN_GB", "50")
 	if _, err := LoadFrom(env(m)); err == nil {
 		t.Fatal("min > warn accepted")

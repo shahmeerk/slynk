@@ -72,6 +72,7 @@ Everything lives in `.env` (created from [`.env.example`](.env.example), which d
 | `SLYNK_BIND` / `SLYNK_PORT` | `127.0.0.1` / `8443` | Address and port of the panel. |
 | `JELLYFIN_BIND` / `JELLYFIN_PORT` | `127.0.0.1` / `8096` | Address and port of Jellyfin. |
 | `JELLYFIN_PUBLIC_URL` | empty | The address your TV and browser use, so "Watch on TV" links work. |
+| `PLAYER` | `generic` | What you watch on: `firetv` adds notes in Library about what will reach your sound system untouched. |
 | `VPN_SERVICE_PROVIDER`, `VPN_TYPE` | `nordvpn`, `wireguard` | Any [gluetun provider](https://github.com/qdm12/gluetun-wiki). |
 | `WIREGUARD_PRIVATE_KEY` | none | From your VPN provider. Lives only in `.env`. |
 | `SERVER_COUNTRIES` | any | Optional comma-separated list. |

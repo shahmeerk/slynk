@@ -147,6 +147,15 @@ test.describe("library", () => {
     await expect(app.getByRole("link", { name: "Watch on TV" }).first()).toHaveAttribute("href", /jellyfin\.example:8096\/web\/index\.html#!\/details\?id=/);
   });
 
+  test("shows picture and sound quality, with advice for the player", async ({ app }) => {
+    const tears = app.locator(".tile", { hasText: "Tears of Steel" });
+    await expect(tears.getByRole("list", { name: "Quality" }).getByRole("listitem")).toHaveText(["4K", "Dolby Vision", "Dolby Atmos (DD+)"]);
+    await expect(tears.getByText("Dolby Atmos plays untouched on Fire TV.")).toBeVisible();
+    const sintel = app.locator(".tile", { hasText: "Sintel" });
+    await expect(sintel.locator('.qnote[data-level="warn"]')).toContainText("Pick the Dolby track");
+    await expect(app.locator(".tile", { hasText: "Cosmos Laundromat" }).locator(".badges")).toHaveCount(0);
+  });
+
   test("preview opens a player and closes cleanly", async ({ app }) => {
     await app.locator(".tile").filter({ hasText: "Sintel" }).getByRole("button", { name: "Preview" }).click();
     const dlg = app.getByRole("dialog");
