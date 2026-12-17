@@ -80,6 +80,7 @@ func (q *QBT) Tick() {
 			continue
 		}
 		t.Downloaded += t.DLSpeed
+		t.Uploaded += t.UPSpeed
 		if t.Downloaded >= t.Size {
 			t.Downloaded, t.Progress, t.State, t.DLSpeed, t.ETA, t.UPSpeed = t.Size, 1, "stalledUP", 0, 0, 0
 			continue

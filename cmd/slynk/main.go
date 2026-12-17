@@ -21,6 +21,7 @@ import (
 	"slynk/internal/app"
 	"slynk/internal/auth"
 	"slynk/internal/config"
+	"slynk/internal/scan"
 )
 
 func main() {
@@ -36,10 +37,12 @@ func main() {
 		err = hashpw()
 	case "healthcheck":
 		err = healthcheck()
+	case "scanworker":
+		err = scanWorker()
 	case "version", "--version", "-v":
 		fmt.Println("slynk", app.Version)
 	case "help", "--help", "-h":
-		fmt.Println("usage: slynk [serve|hashpw|healthcheck|version]\n\n  serve        run the panel (default)\n  hashpw       create a SLYNK_PASSWORD_HASH value\n  healthcheck  exit 0 if the panel answers (used by Docker)")
+		fmt.Println("usage: slynk [serve|hashpw|healthcheck|scanworker|version]\n\n  serve        run the panel (default)\n  hashpw       create a SLYNK_PASSWORD_HASH value\n  healthcheck  exit 0 if the panel answers (used by Docker)\n  scanworker   virus-scan finished downloads with ClamAV (runs in the scanner container)")
 	default:
 		err = fmt.Errorf("unknown command %q (try: slynk help)", cmd)
 	}
@@ -147,4 +150,28 @@ func healthcheck() error {
 		return fmt.Errorf("health check returned %d", resp.StatusCode)
 	}
 	return nil
+}
+
+// scanWorker runs in the scanner container (the ClamAV image plus this binary). It needs no secrets.
+func scanWorker() error {
+	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stderr, nil)))
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	env := func(k, def string) string {
+		if v := strings.TrimSpace(os.Getenv(k)); v != "" {
+			return v
+		}
+		return def
+	}
+	if on := strings.ToLower(env("SLYNK_SCAN", "true")); on == "false" || on == "0" || on == "no" || on == "off" {
+		slog.Info("virus scanning is switched off (SCAN_DOWNLOADS=false); idling")
+		<-ctx.Done()
+		return nil
+	}
+	w := &scan.Worker{
+		Dir:      scan.Dir(env("SLYNK_SCAN_DIR", "/scan")),
+		MediaDir: env("SLYNK_MEDIA_DIR", "/media"),
+		DBDir:    env("SLYNK_CLAMAV_DB", "/var/lib/clamav"),
+	}
+	return w.Loop(ctx)
 }

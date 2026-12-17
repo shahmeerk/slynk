@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"mime"
 	"net/http"
+	"os"
 	"path"
 	"regexp"
 	"strings"
@@ -14,6 +15,7 @@ import (
 	"slynk/internal/jellyfin"
 	"slynk/internal/media"
 	"slynk/internal/quality"
+	"slynk/internal/scan"
 )
 
 // LibraryEntry is a library item plus what Jellyfin knows about it.
@@ -23,6 +25,32 @@ type LibraryEntry struct {
 	InJellyfin  bool            `json:"inJellyfin"`
 	JellyfinURL string          `json:"jellyfinUrl,omitempty"`
 	Quality     *quality.Report `json:"quality,omitempty"`
+	Scan        *ScanView       `json:"scan,omitempty"`
+}
+
+// ScanView is the virus-scan state of a download, as the library shows it.
+type ScanView struct {
+	State   string        `json:"state"` // queued, scanning, offline, clean, infected, error
+	Scanned int           `json:"scanned,omitempty"`
+	Skipped int           `json:"skipped,omitempty"`
+	Threats []scan.Threat `json:"threats,omitempty"`
+	Error   string        `json:"error,omitempty"`
+}
+
+func (a *App) scanView(id string) *ScanView {
+	if a.scans == "" {
+		return nil
+	}
+	st, res := a.scans.State(id)
+	switch {
+	case st == "":
+		return nil
+	case res != nil:
+		return &ScanView{State: res.Status, Scanned: res.Scanned, Skipped: res.Skipped, Threats: res.Threats, Error: res.Error}
+	case !a.scans.ScannerAlive():
+		return &ScanView{State: "offline"}
+	}
+	return &ScanView{State: st}
 }
 
 var jfIDRe = regexp.MustCompile(`^[0-9a-fA-F-]{32,36}$`)
@@ -56,7 +84,7 @@ func (a *App) handleLibrary(w http.ResponseWriter, r *http.Request) {
 	var ids []string
 	itemOf := make([]string, len(list)) // Jellyfin id of each entry's movie or video, if any
 	for i, e := range list {
-		le := LibraryEntry{Entry: e}
+		le := LibraryEntry{Entry: e, Scan: a.scanView(e.ID)}
 		if it := jellyfin.MatchPath(items, e.AbsPath); it != nil {
 			le.InJellyfin = true
 			if it.Type != "Series" {
@@ -203,6 +231,13 @@ func (a *App) handleDeleteEntry(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a.lib.Invalidate()
+	if a.scans != "" { // its scan result, and anything it had in quarantine, go too
+		a.scans.Forget(e.ID)
+		if root, err := os.OpenRoot(a.cfg.MediaDir); err == nil {
+			_ = root.RemoveAll(path.Join("quarantine", scan.Key(e.ID)))
+			_ = root.Close()
+		}
+	}
 	// 3. Tell Jellyfin.
 	if a.jf.Configured() {
 		_ = a.jf.PathDeleted(r.Context(), e.AbsPath)

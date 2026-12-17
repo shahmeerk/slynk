@@ -24,8 +24,12 @@ set_var GLUETUN_API_KEY "$(openssl rand -hex 24)"
 set_var QBT_PASSWORD "$(openssl rand -hex 24)"
 set_var SLYNK_SESSION_SECRET "$(openssl rand -hex 32)"
 
-echo "Building the panel image (one minute the first time)…"
-docker compose build slynk >/dev/null
+# Folders for the containers that run as you. If Docker created them, they'd belong to root and those
+# containers couldn't write to them.
+mkdir -p data/slynk data/scan data/clamav data/jellyfin/config data/jellyfin/cache
+
+echo "Building the panel and scanner images (a few minutes the first time)…"
+docker compose build slynk scanner >/dev/null
 
 echo
 hash=$(docker run --rm -it --entrypoint /slynk "${SLYNK_IMAGE:-slynk:local}" hashpw | tr -d '\r')

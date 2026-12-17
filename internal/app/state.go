@@ -19,6 +19,7 @@ type TorrentView struct {
 	Progress   float64 `json:"progress"`
 	Size       int64   `json:"size"`
 	Downloaded int64   `json:"downloaded"`
+	Uploaded   int64   `json:"uploaded"` // total sent to other peers
 	DLSpeed    int64   `json:"dlSpeed"`
 	UPSpeed    int64   `json:"upSpeed"`
 	ETA        int64   `json:"eta"` // seconds, -1 when unknown
@@ -155,7 +156,7 @@ func toView(t qbt.Torrent) TorrentView {
 	}
 	return TorrentView{
 		Hash: t.Hash, Name: t.Name, Category: t.Category, Status: string(st), Progress: t.Progress,
-		Size: size, Downloaded: t.Downloaded, DLSpeed: t.DLSpeed, UPSpeed: t.UPSpeed, ETA: eta,
+		Size: size, Downloaded: t.Downloaded, Uploaded: t.Uploaded, DLSpeed: t.DLSpeed, UPSpeed: t.UPSpeed, ETA: eta,
 		Peers: t.NumSeeds + t.NumLeechs, Added: t.AddedOn, Paused: st == qbt.StatusPaused, Done: t.Progress >= 1,
 	}
 }

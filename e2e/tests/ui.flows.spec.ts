@@ -115,6 +115,14 @@ test.describe("downloads", () => {
     await expect.poll(async () => Number(await bar.getAttribute("aria-valuenow")), { timeout: 20_000 }).toBeGreaterThan(before);
   });
 
+  test("shows what is uploading, and that finished downloads stopped uploading", async ({ app }) => {
+    const ubuntu = app.getByRole("listitem").filter({ hasText: "ubuntu-24.04.1" });
+    await expect(ubuntu.locator(".dl-up")).toContainText(/KB\/s · \d+(\.\d)? MB sent/);
+    await app.getByText(/^Finished \(/).click();
+    const sintel = app.getByRole("list", { name: "Finished downloads" }).getByRole("listitem").filter({ hasText: "Sintel" });
+    await expect(sintel.locator(".dl-up")).toContainText("sent, now stopped");
+  });
+
   test("remove asks first, cancel keeps it, confirm removes it", async ({ app }) => {
     const row = app.getByRole("listitem").filter({ hasText: "Metropolis" });
     await row.getByRole("button", { name: /^Remove/ }).click();
@@ -154,6 +162,13 @@ test.describe("library", () => {
     const sintel = app.locator(".tile", { hasText: "Sintel" });
     await expect(sintel.locator('.qnote[data-level="warn"]')).toContainText("Pick the Dolby track");
     await expect(app.locator(".tile", { hasText: "Cosmos Laundromat" }).locator(".badges")).toHaveCount(0);
+  });
+
+  test("shows virus scan results and flags threats", async ({ app }) => {
+    const sintel = app.locator(".tile", { hasText: "Sintel" });
+    await expect(sintel.getByText("Virus found", { exact: true })).toBeVisible();
+    await expect(sintel.locator('.qnote[data-level="bad"]')).toContainText("moved to quarantine: extras/codec-pack.zip (Eicar-Test-Signature)");
+    await expect(app.locator(".tile", { hasText: "Big Buck Bunny" }).locator('.qnote[data-level="ok"]', { hasText: "No viruses found" })).toBeVisible();
   });
 
   test("preview opens a player and closes cleanly", async ({ app }) => {

@@ -36,6 +36,9 @@ type Config struct {
 	JellyfinPublicURL string
 	Player            string // what the owner watches on, for playback advice: see quality.Players
 
+	ScanEnabled bool   // queue finished downloads for the virus scanner
+	ScanDir     string // folder shared with the scanner container
+
 	DiskWarnBytes int64
 	DiskMinBytes  int64
 
@@ -127,6 +130,9 @@ func LoadFrom(get func(string) string) (*Config, error) {
 		JellyfinAPIKey:    str("SLYNK_JELLYFIN_API_KEY", ""),
 		JellyfinPublicURL: strings.TrimRight(str("SLYNK_JELLYFIN_PUBLIC_URL", ""), "/"),
 		Player:            strings.ToLower(str("SLYNK_PLAYER", "generic")),
+
+		ScanEnabled: boolean("SLYNK_SCAN", false),
+		ScanDir:     str("SLYNK_SCAN_DIR", "/scan"),
 
 		DiskWarnBytes: int64(num("SLYNK_DISK_WARN_GB", 30)) * gib,
 		DiskMinBytes:  int64(num("SLYNK_DISK_MIN_GB", 15)) * gib,

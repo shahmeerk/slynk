@@ -55,7 +55,9 @@ make dev-stack     # first run pulls images and sets Jellyfin up (~1–2 min)
 | Panel | http://127.0.0.1:18443 | `slynk-dev-pass` |
 | Jellyfin | http://127.0.0.1:18096 | `admin` / `dev-admin-password` |
 
-What's real: qBittorrent 5.x, Jellyfin, the panel's Docker image, the hardened container settings, the qBittorrent init script and watchdog. What's fake: the VPN (`cmd/slynk-devvpn` speaks gluetun's API). The tunnel network is `internal: true`, so **qBittorrent cannot reach the internet at all**, and DHT/PeX/LSD are off. Nothing ever touches a real swarm from your laptop.
+What's real: qBittorrent 5.x, Jellyfin, ClamAV (the scanner container, with real signatures in `dev/data/clamav`), the panel's Docker image, the hardened container settings, the qBittorrent init script and watchdog. What's fake: the VPN (`cmd/slynk-devvpn` speaks gluetun's API). The tunnel network is `internal: true`, so **qBittorrent cannot reach the internet at all**, and DHT/PeX/LSD are off. Nothing ever touches a real swarm from your laptop.
+
+The stack tests check the scanner with the EICAR test file, a harmless string every antivirus flags. The test assembles it at runtime so the repository never contains it, which keeps antivirus on contributors' machines quiet. The demo (`make demo`) runs the real scanner code with a stand-in for ClamAV that flags one planted file by name.
 
 `e2e/stack/bootstrap.mjs` runs the Jellyfin setup wizard through its API, creates an API key and the three libraries, and writes the key to `dev/data/panel.env`.
 

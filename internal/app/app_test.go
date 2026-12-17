@@ -2,6 +2,7 @@ package app
 
 import (
 	"bytes"
+	"context"
 	"crypto/sha1" //nolint:gosec // test hashes
 	"encoding/hex"
 	"encoding/json"
@@ -22,6 +23,7 @@ import (
 	"slynk/internal/config"
 	"slynk/internal/fakes"
 	"slynk/internal/qbt"
+	"slynk/internal/scan"
 )
 
 func TestMain(m *testing.M) {
@@ -572,6 +574,11 @@ func TestApplyQBTPushesSecuritySettings(t *testing.T) {
 	if p["autorun_enabled"] != false || p["current_network_interface"] != "tun0" || p["upnp"] != false {
 		t.Fatalf("prefs: %v", p)
 	}
+	if p["max_ratio_enabled"] != true || p["max_ratio"] != float64(0) || p["max_seeding_time_enabled"] != true ||
+		p["max_seeding_time"] != float64(0) || p["max_ratio_act"] != float64(0) {
+		t.Fatalf("seeding isn't switched off: ratio=%v/%v time=%v/%v act=%v", p["max_ratio_enabled"], p["max_ratio"],
+			p["max_seeding_time_enabled"], p["max_seeding_time"], p["max_ratio_act"])
+	}
 	if ex, _ := p["excluded_file_names"].(string); !strings.Contains(ex, "*.exe") || !strings.Contains(ex, "*.sh") {
 		t.Fatalf("blocked extensions not pushed: %q", ex)
 	}
@@ -579,5 +586,111 @@ func TestApplyQBTPushesSecuritySettings(t *testing.T) {
 		if !strings.HasSuffix(e.qb.Cats[c], "library/"+c) {
 			t.Fatalf("category %s: %q", c, e.qb.Cats[c])
 		}
+	}
+}
+
+func TestFinishedDownloadsAreVirusScanned(t *testing.T) {
+	scanDir := t.TempDir()
+	e := newEnv(t, func(c *config.Config) { c.ScanEnabled, c.ScanDir = true, scanDir })
+	e.login()
+	e.seedDone("Movies", "A.Film", map[string]int{"film.mkv": 10, "readme.txt": 5})
+	evil := filepath.Join(e.media, "library", "Movies", "A.Film", "codec.zip")
+	if err := os.WriteFile(evil, []byte("EVIL"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	e.seedDone("Other", "Not.Downloaded.By.Slynk", nil) // a torrent with no files yet: nothing to queue
+	_ = os.RemoveAll(filepath.Join(e.media, "library", "Other", "Not.Downloaded.By.Slynk"))
+
+	scanOf := func() map[string]any {
+		_, out := e.call("GET", "/api/library", nil)
+		for _, x := range out["entries"].([]any) {
+			if m := x.(map[string]any); m["name"] == "A.Film" {
+				s, _ := m["scan"].(map[string]any)
+				return s
+			}
+		}
+		t.Fatal("entry not listed")
+		return nil
+	}
+	if s := scanOf(); s != nil {
+		t.Fatalf("scan state before anything was queued: %v", s)
+	}
+
+	done := map[string]bool{}
+	tors, _ := e.app.qb.Torrents(t.Context())
+	e.app.queueScans(tors, done)
+	if s := scanOf(); s["state"] != "offline" {
+		t.Fatalf("queued with no scanner running should say offline, got %v", s)
+	}
+	queued, _ := filepath.Glob(filepath.Join(scanDir, "queue", "*.json"))
+	if len(queued) != 1 {
+		t.Fatalf("queue = %v, want exactly one request", queued)
+	}
+	e.app.queueScans(tors, done)
+	if again, _ := filepath.Glob(filepath.Join(scanDir, "queue", "*.json")); len(again) != 1 {
+		t.Fatal("the same download was queued twice")
+	}
+
+	// Run the real scanner with a stand-in for ClamAV that flags files containing "EVIL".
+	db := t.TempDir()
+	w := &scan.Worker{Dir: scan.Dir(scanDir), MediaDir: e.media, DBDir: db,
+		Run: func(_ context.Context, name string, args ...string) ([]byte, int, error) {
+			if name == "freshclam" {
+				_ = os.WriteFile(filepath.Join(db, "main.cvd"), nil, 0o644)
+				_ = os.WriteFile(filepath.Join(db, "daily.cvd"), nil, 0o644)
+				return nil, 0, nil
+			}
+			list, _ := os.ReadFile(strings.TrimPrefix(args[len(args)-1], "--file-list="))
+			var out string
+			for _, p := range strings.Fields(string(list)) {
+				if b, _ := os.ReadFile(p); string(b) == "EVIL" {
+					out += p + ": Eicar-Test-Signature FOUND\n"
+				}
+			}
+			if out != "" {
+				return []byte(out), 1, nil
+			}
+			return nil, 0, nil
+		}}
+	w.Once(t.Context())
+
+	s := scanOf()
+	threats, _ := s["threats"].([]any)
+	if s["state"] != "infected" || len(threats) != 1 || threats[0].(map[string]any)["file"] != "codec.zip" {
+		t.Fatalf("scan = %v", s)
+	}
+	if _, err := os.Stat(evil); !os.IsNotExist(err) {
+		t.Fatal("the infected file is still in the library")
+	}
+
+	// Deleting the download also removes its result and its quarantine folder.
+	_, out := e.call("GET", "/api/library", nil)
+	id := out["entries"].([]any)[0].(map[string]any)["id"].(string)
+	if code, _ := e.call("DELETE", "/api/library/"+id+"?confirm=delete", nil); code != 200 {
+		t.Fatalf("delete = %d", code)
+	}
+	if st, _ := scan.Dir(scanDir).State(id); st != "" {
+		t.Fatalf("scan result kept after delete: %q", st)
+	}
+	if q, _ := os.ReadDir(filepath.Join(e.media, "quarantine")); len(q) != 0 {
+		t.Fatalf("quarantine not emptied: %v", q)
+	}
+}
+
+func TestFinishedTorrentsNeverSeed(t *testing.T) {
+	e := newEnv(t, nil)
+	for i, st := range []string{"uploading", "stalledUP", "forcedUP", "queuedUP"} {
+		e.qb.Seed(qbt.Torrent{Hash: strings.Repeat(string(rune('a'+i)), 40), State: st, Progress: 1, Size: 10})
+	}
+	e.qb.Seed(qbt.Torrent{Hash: strings.Repeat("9", 40), State: "downloading", Progress: 0.4, Size: 10})
+	tors, _ := e.app.qb.Torrents(t.Context())
+	e.app.stopFinished(t.Context(), tors)
+	for i := range 4 {
+		if tt, _ := e.qb.Get(strings.Repeat(string(rune('a'+i)), 40)); !strings.HasPrefix(tt.State, "stopped") && !strings.HasPrefix(tt.State, "paused") {
+			t.Errorf("finished torrent still sharing: %s", tt.State)
+		}
+	}
+	if tt, _ := e.qb.Get(strings.Repeat("9", 40)); tt.State != "downloading" {
+		t.Errorf("a running download was stopped: %s", tt.State)
 	}
 }

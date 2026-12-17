@@ -6,7 +6,7 @@ import { bytes, eta, speed, uptime } from "./format.js";
 import { confirmDialog, toast } from "./ui.js";
 
 /** @typedef {{ state: string, protected: boolean, desired: string, ip?: string, country?: string, region?: string, city?: string, provider?: string, since?: string, error?: string }} Vpn */
-/** @typedef {{ hash: string, name: string, category: string, status: string, progress: number, size: number, downloaded: number, dlSpeed: number, upSpeed: number, eta: number, peers: number, added: number, paused: boolean, done: boolean }} Torrent */
+/** @typedef {{ hash: string, name: string, category: string, status: string, progress: number, size: number, downloaded: number, uploaded: number, dlSpeed: number, upSpeed: number, eta: number, peers: number, added: number, paused: boolean, done: boolean }} Torrent */
 
 const STATUS_TEXT = /** @type {Record<string, string>} */ ({
   downloading: "Downloading",
@@ -295,6 +295,7 @@ export function createDownloads(/** @type {() => Promise<void>} */ refresh) {
     const pct = h("span", { class: "mono" }),
       size = h("span"),
       down = h("span", null, icon("arrow-down"), h("span")),
+      up = h("span", { class: "dl-up" }, icon("arrow-up"), h("span")),
       etaEl = h("span", null, icon("clock"), h("span")),
       peers = h("span", null, icon("users"), h("span"));
     const li = h(
@@ -302,9 +303,9 @@ export function createDownloads(/** @type {() => Promise<void>} */ refresh) {
       { class: "dl" },
       h("div", { class: "dl-top" }, name, h("div", { class: "dl-actions" }, toggle, remove)),
       bar,
-      h("div", { class: "dl-meta" }, pill, cat, pct, size, down, etaEl, peers),
+      h("div", { class: "dl-meta" }, pill, cat, pct, size, down, up, etaEl, peers),
     );
-    const row = { li, name, toggle, remove, fill, bar, pill, cat, pct, size, down, etaEl, peers, t };
+    const row = { li, name, toggle, remove, fill, bar, pill, cat, pct, size, down, up, etaEl, peers, t };
     toggle.addEventListener("click", async () => {
       const cur = row.t;
       try {
@@ -353,6 +354,10 @@ export function createDownloads(/** @type {() => Promise<void>} */ refresh) {
     r.down.hidden = r.etaEl.hidden = !active;
     r.peers.hidden = t.done;
     setText(r.down.lastChild, speed(t.dlSpeed));
+    // Uploading: live while downloading; the total stays visible afterwards (finished torrents are stopped, so it stops growing).
+    r.up.hidden = !active && !t.uploaded && !t.upSpeed;
+    setText(r.up.lastChild, active || t.upSpeed ? `${speed(t.upSpeed)} · ${bytes(t.uploaded)} sent` : `${bytes(t.uploaded)} sent, now stopped`);
+    r.up.title = "Uploading to other peers. BitTorrent shares pieces while downloading; Slynk stops it as soon as the download finishes.";
     setText(r.etaEl.lastChild, eta(t.eta));
     setText(r.peers.lastChild, `${t.peers} peer${t.peers === 1 ? "" : "s"}`);
     r.toggle.hidden = t.done;
@@ -407,6 +412,7 @@ export function createDownloads(/** @type {() => Promise<void>} */ refresh) {
       setText(emptyText, torrents.length ? "Nothing downloading right now. Paste a link to add more." : "Nothing here yet. Paste a link to get started.");
       list.hidden = running === 0;
       setText(speeds, torrents.length ? `↓ ${speed(dl)}  ↑ ${speed(up)}` : "");
+      speeds.title = "Total download and upload speed";
     },
   };
 }

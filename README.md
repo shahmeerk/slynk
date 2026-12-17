@@ -39,7 +39,8 @@ Slynk ties four small pieces together and gives you **one simple page** to run t
 - **One big VPN switch.** Off means *everything* is paused and the tunnel is closed, with a clear "Torrents paused" banner. On brings the tunnel up and resumes only what the switch paused.
 - **A library you can see**: posters, a quick in-browser preview, **Watch on TV**, and **Delete for good** which removes the files *and* the torrent and tells Jellyfin.
 - **Disk guard.** Warns when space is getting low and refuses new downloads (and pauses running ones) before the disk fills.
-- **Safe by default.** Risky file types (`.exe`, `.bat`, `.js`, `.sh`, …) are never downloaded.
+- **Safe by default.** Risky file types (`.exe`, `.bat`, `.js`, `.sh`, …) are never downloaded, and every finished download is **virus-scanned with ClamAV**. Threats are moved to quarantine and flagged in the Library.
+- **See what you've got**: each title shows its resolution, HDR type and best audio track (Atmos, DTS:X, TrueHD…).
 - **Light and dark**, phone friendly, keyboard friendly, WCAG&nbsp;AA contrast.
 - **Tiny.** The panel is one static Go binary: a ~10&nbsp;MB image that idles around 25&nbsp;MB of RAM.
 
@@ -72,6 +73,7 @@ Everything lives in `.env` (created from [`.env.example`](.env.example), which d
 | `SLYNK_BIND` / `SLYNK_PORT` | `127.0.0.1` / `8443` | Address and port of the panel. |
 | `JELLYFIN_BIND` / `JELLYFIN_PORT` | `127.0.0.1` / `8096` | Address and port of Jellyfin. |
 | `JELLYFIN_PUBLIC_URL` | empty | The address your TV and browser use, so "Watch on TV" links work. |
+| `SCAN_DOWNLOADS` | `true` | Virus-scan each finished download with ClamAV (about 1&nbsp;GB of RAM for the seconds a scan runs). |
 | `PLAYER` | `generic` | What you watch on: `firetv` adds notes in Library about what will reach your sound system untouched. |
 | `VPN_SERVICE_PROVIDER`, `VPN_TYPE` | `nordvpn`, `wireguard` | Any [gluetun provider](https://github.com/qdm12/gluetun-wiki). |
 | `WIREGUARD_PRIVATE_KEY` | none | From your VPN provider. Lives only in `.env`. |
@@ -104,7 +106,7 @@ Slynk is built so that a mistake leaks as little as possible. The short version,
 
 **Which VPNs work?** Any provider [gluetun supports](https://github.com/qdm12/gluetun-wiki), with WireGuard or OpenVPN. NordVPN, Mullvad and Proton are the most common.
 
-**Port forwarding / better seeding?** Not on by default. Ratio is capped at 1.0, then the torrent stops. Providers that offer forwarded ports can be configured through gluetun's own settings.
+**Does it seed?** No. Every torrent stops the moment its download completes: qBittorrent's share limits are set to 0, and the panel stops any finished torrent that is still sharing. While a download runs, BitTorrent swaps pieces with other peers, and the dashboard shows each download's upload speed and how much it has sent. Port forwarding is off by default.
 
 **Can I use it on a Raspberry Pi / ARM server?** Yes. Images are published for `amd64` and `arm64`.
 

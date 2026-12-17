@@ -33,6 +33,12 @@ mkdir -p /srv/media/downloads/incomplete /srv/media/downloads/complete /srv/medi
 chown -R "$(id -u):$(id -g)" /srv/media
 ```
 
+`scripts/setup.sh` also creates Slynk's own data folders (`data/slynk`, `data/scan`, `data/clamav`, `data/jellyfin/…`) owned by you. If you skipped the script, create them yourself before the first start. If Docker creates them, they belong to root, and the panel, scanner and Jellyfin can't write to them:
+
+```bash
+mkdir -p data/slynk data/scan data/clamav data/jellyfin/config data/jellyfin/cache
+```
+
 Don't point `SLYNK_MEDIA_PATH` at a folder that holds anything else you care about, such as photos. Slynk only deletes inside `library/`, but a dedicated folder is the safe habit.
 
 ## 2. Start it
@@ -86,7 +92,7 @@ UUID=<your-disk-uuid>  /srv/media  ext4  defaults,noexec,nosuid,nodev  0  2
 ## Optional extras
 
 - **Hardware transcoding:** add `docker-compose.hwaccel.yml` (`COMPOSE_FILE=docker-compose.yml:docker-compose.hwaccel.yml`) and set `RENDER_GID` to your `render` group id. Most TVs direct-play and don't need this.
-- **Virus scan:** `docker compose --profile scan up -d clamscan` (needs ~1.6&nbsp;GB RAM).
+- **Virus scanning** is on by default: each finished download is checked with ClamAV and threats go to `quarantine/`. It needs about 1&nbsp;GB of RAM for the few seconds a scan runs. Switch it off with `SCAN_DOWNLOADS=false`.
 - **Your own tweaks:** put them in `docker-compose.override.yml`. It's git-ignored.
 
 ## Updating

@@ -11,6 +11,15 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
     CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
     go build -trimpath -ldflags="-s -w -X slynk/internal/app.Version=${VERSION}" -o /out/slynk ./cmd/slynk
 
+# The virus scanner: the official ClamAV image (Debian flavour: it has Intel and ARM builds) plus this binary, running `slynk scanworker`.
+# Build it with --target scanner (docker compose does).
+FROM clamav/clamav-debian:stable AS scanner
+COPY --from=build /out/slynk /usr/local/bin/slynk
+ENTRYPOINT ["/usr/local/bin/slynk", "scanworker"]
+HEALTHCHECK --interval=60s --timeout=5s --start-period=30s --retries=3 \
+    CMD ["sh", "-c", "test $(( $(date +%s) - $(stat -c %Y /scan/heartbeat) )) -lt 120"]
+
+# The panel: the default target.
 FROM scratch
 LABEL org.opencontainers.image.title="Slynk" \
       org.opencontainers.image.description="Grab it. Stream it. Stay private." \

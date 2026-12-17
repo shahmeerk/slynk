@@ -22,6 +22,7 @@ import (
 	"slynk/internal/media"
 	"slynk/internal/qbt"
 	"slynk/internal/quality"
+	"slynk/internal/scan"
 	"slynk/internal/vpn"
 	"slynk/web"
 )
@@ -50,6 +51,8 @@ type App struct {
 	qualityMu sync.Mutex
 	quality   map[string]*quality.Report
 
+	scans scan.Dir // "" when virus scanning is off
+
 	static *web.Static
 }
 
@@ -66,6 +69,14 @@ func New(cfg *config.Config) *App {
 		static: web.NewStatic(),
 	}
 	a.vpn = vpn.New(a.gl, a.qb, cfg.DataDir, cfg.VPNTimeout, a.rebind)
+	if cfg.ScanEnabled {
+		d := scan.Dir(cfg.ScanDir)
+		if err := d.Init(); err != nil {
+			slog.Error("virus scanning is off: the scan folder can't be used", "dir", cfg.ScanDir, "err", err)
+		} else {
+			a.scans = d
+		}
+	}
 	return a
 }
 

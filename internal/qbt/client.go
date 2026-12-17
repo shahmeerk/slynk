@@ -104,6 +104,7 @@ type Torrent struct {
 	Size        int64   `json:"size"`
 	TotalSize   int64   `json:"total_size"`
 	Downloaded  int64   `json:"downloaded"`
+	Uploaded    int64   `json:"uploaded"`
 	DLSpeed     int64   `json:"dlspeed"`
 	UPSpeed     int64   `json:"upspeed"`
 	ETA         int64   `json:"eta"`

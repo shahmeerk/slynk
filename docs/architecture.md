@@ -33,7 +33,7 @@ flowchart LR
 | `jellyfin` | `jellyfin/jellyfin` | Indexes the library and streams it to TVs. | Yes (for posters and metadata) |
 | `slynk` | built from this repo | The panel: web UI + API, and the "brain" that keeps everything in line. | Only to the other containers |
 | `gluetun-auth` | `busybox` | Runs once at start-up, writes gluetun's control-server permissions, exits. | No |
-| `clamscan` (optional) | `clamav/clamav` | On-demand virus scan of the library (`--profile scan`). | For signature updates |
+| `scanner` | built from this repo (`--target scanner`, on `clamav/clamav-debian`) | Virus-scans each finished download with ClamAV and quarantines threats. Idles at a few MB; about 1 GB for the seconds ClamAV runs. | For signature updates (not through the VPN) |
 
 Because qBittorrent lives *inside* gluetun's network namespace, it is reached at `http://gluetun:8080` (not `qbittorrent:8080`). That's not a typo; it's the isolation.
 
@@ -57,6 +57,7 @@ internal/
   qbt/              qBittorrent WebUI API client (v4 and v5)
   gluetun/          gluetun control-server client
   jellyfin/         Jellyfin API client
+  scan/             the virus-scan queue shared by the panel and the scanner container, and the scanner itself
   quality/          turns Jellyfin's stream info into the Library's quality badges and playback notes (SLYNK_PLAYER)
   fakes/            in-memory qBittorrent / gluetun / Jellyfin used by tests and the demo
 web/
@@ -80,7 +81,7 @@ Dependencies are deliberately tiny: the Go standard library plus `golang.org/x/c
 3. **The panel hands it to qBittorrent** with a category (`Movies`, `TV`, `Other`). qBittorrent's categories are set up by the panel so each one saves straight into `library/<Category>/`. Incomplete data lives in `downloads/incomplete/` until it finishes.
 4. **qBittorrent downloads** through gluetun's tunnel, skipping blocked file types (`.exe`, `.sh`, …) because the panel set its *excluded file names* list.
 5. **The browser polls** `GET /api/state` every 2 seconds and redraws the Downloads card.
-6. **When it finishes**, the supervisor loop notices (progress hits 100 %) and asks Jellyfin to rescan. qBittorrent seeds to a ratio of 1.0, then stops.
+6. **When it finishes**, the supervisor loop notices (progress hits 100 %) and asks Jellyfin to rescan. qBittorrent stops it at once (share ratio 0, seeding time 0), and the supervisor stops any finished torrent that is still sharing, so nothing is uploaded after completion. **It also gets virus-scanned:** the supervisor writes a request into the shared scan folder; the scanner container picks it up within seconds. Genuine video files are skipped (checked by their first bytes, not just the name), so ClamAV only starts when there's something else to check. Infected files move to `quarantine/`, which Jellyfin can't see. Only downloads are scanned, never the rest of the library. See `internal/scan`.
 7. **It appears in the Library** (`GET /api/library`): the panel lists the folders on disk and matches them to Jellyfin items by path to get posters and the *Watch on TV* link.
 8. **Delete for good** (`DELETE /api/library/{id}?confirm=delete`): removes the matching torrent(s) from qBittorrent *with* their files, deletes anything left on disk, and tells Jellyfin the path is gone.
 
@@ -114,7 +115,7 @@ stateDiagram-v2
 
 ### qBittorrent settings the panel enforces (`internal/app/prefs.go`)
 
-The panel, not a config file, is the source of truth. On every start it sets: save/temp paths, automatic torrent management (so categories decide the folder), connection and speed limits, max active downloads, **ratio 1.0 then stop**, the **excluded file names** list built from `BLOCKED_EXTENSIONS`, **autorun off**, UPnP and LSD off, local-auth bypass off, and the network interface bound to `tun0`.
+The panel, not a config file, is the source of truth. On every start it sets: save/temp paths, automatic torrent management (so categories decide the folder), connection and speed limits, max active downloads, **no seeding: ratio 0 and seeding time 0, then stop**, the **excluded file names** list built from `BLOCKED_EXTENSIONS`, **autorun off**, UPnP and LSD off, local-auth bypass off, and the network interface bound to `tun0`.
 
 The only things set outside the API are the WebUI username and password hash, written by `docker/qbittorrent/10-slynk.sh` before qBittorrent starts (it can't log in to set its own password).
 
@@ -127,7 +128,7 @@ The only things set outside the API are the WebUI username and password hash, wr
 | Someone else uses the panel | argon2id password; HMAC-signed, HttpOnly, SameSite=Strict cookie; CSRF token + Origin check on every change; 5 failed logins / 15 min / IP | `internal/auth`, `authed()` |
 | XSS | Strict CSP (`script-src 'self'`, no inline anything); the UI builds DOM with text nodes, never `innerHTML` with data; posters are proxied and SVG is refused | `secure()`, `web/public/js/dom.js` |
 | Path tricks (`..`, symlinks) | every library operation goes through `os.Root`; library IDs are base64url of `Category/Name` and re-validated; delete never follows symlinks | `internal/media` |
-| Malicious downloads | blocked extensions skipped by qBittorrent and flagged in the UI; autorun off; optional ClamAV; recommend `noexec` mount | prefs, docs |
+| Malicious downloads | blocked extensions skipped by qBittorrent and flagged in the UI; autorun off; every finished download scanned by ClamAV, threats quarantined; recommend `noexec` mount | prefs, `internal/scan`, docs |
 | Container escape / host access | all containers `cap_drop: ALL` + minimal `cap_add`, `no-new-privileges`, memory limits, non-root, read-only panel root fs; **no Docker socket**; Jellyfin gets the library read-only | compose |
 | Accidental exposure | every port binds to `127.0.0.1` by default; docs warn Docker-published ports bypass `ufw` | `.env.example`, `docs/install.md` |
 
@@ -144,11 +145,15 @@ $SLYNK_MEDIA_PATH/                 (mounted at /media in qBittorrent and the pan
   downloads/incomplete/            partial data while downloading
   downloads/complete/              fallback save path (unused when a category is set)
   library/Movies/ TV/ Other/       finished downloads; Jellyfin sees only this, read-only, at /media/library
+  quarantine/<key>/...             infected files the scanner moved out of the library (deleted with the download)
 
 $SLYNK_DATA_DIR/
   qbittorrent/                     qBittorrent's config and resume data
   jellyfin/config, jellyfin/cache  Jellyfin's database, metadata and transcode cache
   slynk/state.json                 { desired: "on"|"off", pausedByVpn: [hashes], since }
+  scan/queue/ working/ results/    virus-scan requests and results, shared by the panel and the scanner
+  scan/heartbeat                   touched by the scanner every 20 s (the panel shows "isn't running" without it)
+  clamav/                          ClamAV's signatures (~120 MB), refreshed daily
 ```
 
 Paths are the same (`/media/library/...`) inside the panel and inside Jellyfin. That's what lets the panel match files to Jellyfin items and tell Jellyfin exactly which path was deleted. Keep them aligned if you change the mounts.
@@ -169,7 +174,7 @@ All routes except `/healthz`, `/api/login` and `/api/session` need the session c
 | `POST /api/torrents/{hash}/resume` | resume one | Same VPN/disk rules as adding |
 | `DELETE /api/torrents/{hash}?files=1` | remove; `files=1` also deletes data | |
 | `POST /api/vpn` | `{on: true\|false}` → 202, switch runs in the background | 409 if already switching |
-| `GET /api/library` | `{entries: [...]}` with videos, flagged files, poster URL, Jellyfin link | |
+| `GET /api/library` | `{entries: [...]}` with videos, flagged files, poster URL, Jellyfin link, quality, virus-scan state | |
 | `DELETE /api/library/{id}?confirm=delete` | delete for good | Returns `torrentsRemoved` and any `warnings` |
 | `GET /api/library/{id}/stream?file=…` | video with HTTP Range support | Sandboxed by CSP; video types only |
 | `GET /api/poster/{jellyfinId}` | proxied poster image | Images only, never SVG |
