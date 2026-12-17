@@ -17,7 +17,7 @@ services:
     network_mode: "service:gluetun"
     depends_on: { gluetun: { condition: service_healthy, restart: true } }
     cap_drop: [ALL]
-    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID, KILL]
     security_opt: ["no-new-privileges:true"]
     environment:
       PUID: "1000"

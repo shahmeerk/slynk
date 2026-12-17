@@ -75,8 +75,9 @@ services:
     depends_on:
       gluetun: { condition: service_healthy, restart: true }   # restart together: qBittorrent lives in gluetun's network
     # The image starts as root only to prepare folders, then runs qBittorrent as PUID/PGID with
-    # no capabilities at all. These five are what that start-up step needs (verified against the image).
-    cap_add: ["CHOWN", "DAC_OVERRIDE", "FOWNER", "SETUID", "SETGID"]
+    # no capabilities at all. These are what that start-up step needs (verified against the image); KILL lets the
+    # image's own supervisor stop qBittorrent, which runs as another user (without it a restart hangs).
+    cap_add: ["CHOWN", "DAC_OVERRIDE", "FOWNER", "SETUID", "SETGID", "KILL"]
     environment:
       PUID: ${PUID:-1000}
       PGID: ${PGID:-1000}

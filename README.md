@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="docs/images/hero.png" alt="Slynk: Grab it. Stream it. Stay private." width="100%">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.png">
+    <img src="docs/images/hero.png" alt="Slynk: Grab it. Stream it. Stay private." width="100%">
+  </picture>
 </p>
 
 <p align="center">

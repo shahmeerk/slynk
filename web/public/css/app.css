@@ -32,7 +32,7 @@ svg.icon { width: 1.25em; height: 1.25em; flex: none; fill: none; stroke: curren
 }
 .brand { display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; border-radius: 8px; }
 .brand img { width: 32px; height: 32px; display: block; }
-.brand span { font: 700 1.5rem/1 var(--font-display); letter-spacing: -.04em; }
+.brand span { display: inline-block; font: 700 1.625rem/1 var(--font-display); letter-spacing: -.05em; transform: skewX(-11deg); } /* matches the slanted wordmark */
 .nav { display: flex; gap: 4px; margin-left: var(--s2); }
 .nav a {
   display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: var(--radius-pill);

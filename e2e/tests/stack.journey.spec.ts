@@ -116,6 +116,9 @@ test.describe
     test("a download goes end to end: library, Jellyfin, preview and delete", async ({ page }) => {
       const name = "Slynk.Test.Film.2026.mp4";
       const video = makeVideo();
+      // Jellyfin deliberately won't prune a library folder that has become completely empty (it assumes the
+      // drive went missing), so keep one unrelated file around, like any real library would have.
+      put("library/Movies/Another.Film.2025.mp4", video);
       put(`library/Movies/${name}`, video);
       await addTorrentFile(page, `${name}.torrent`, makeTorrent(name, [{ path: [], data: video }]), "Movies");
 

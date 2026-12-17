@@ -6,7 +6,7 @@
 
 ## Logo
 
-The mark is two rounded links that interlock into an abstract **S**, with a teal play triangle in the open space of the lower link. The wordmark is a monoline lowercase "slynk" whose "y" tail curls into a loop.
+The mark is two rounded links that interlock into an abstract **S**, with a teal play triangle in the open space of the lower link. The wordmark is a heavy, rounded, forward-leaning lowercase "slynk" with a tall x-height; the "y" has a plain straight tail in the brand gradient. In the app header it is set in Space Grotesk Bold with the same slant.
 
 | File | Use |
 |---|---|
@@ -14,8 +14,8 @@ The mark is two rounded links that interlock into an abstract **S**, with a teal
 | `brand/icon-mono-light.svg`, `icon-mono-dark.svg` | single colour, on dark / light backgrounds |
 | `brand/wordmark.svg`, `wordmark-on-light.svg` | text logo |
 | `brand/logo.svg`, `logo-on-light.svg` | icon + wordmark |
-| `brand/social-preview.png` | 1280×640 social card |
-| `web/public/img/` | favicons (16/32/ico), Apple touch icon, maskable PWA icons |
+| `brand/social-preview.png`, `social-preview-dark.png` | 1280×640 social card, light and dark (GitHub: Settings → Social preview) |
+| `web/public/img/` | favicons (16/32/ico, gradient mark, transparent), Apple touch and PWA icons (ink mark on the lilac accent) |
 
 Regenerate everything with `make brand`. Keep clear space around the mark equal to the width of one link, and don't stretch, recolour or add effects.
 
