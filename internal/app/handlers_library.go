@@ -1,0 +1,176 @@
+package app
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+	"mime"
+	"net/http"
+	"path"
+	"regexp"
+	"strings"
+	"time"
+
+	"slynk/internal/jellyfin"
+	"slynk/internal/media"
+)
+
+// LibraryEntry is a library item plus what Jellyfin knows about it.
+type LibraryEntry struct {
+	media.Entry
+	Poster      string `json:"poster,omitempty"`
+	InJellyfin  bool   `json:"inJellyfin"`
+	JellyfinURL string `json:"jellyfinUrl,omitempty"`
+}
+
+var jfIDRe = regexp.MustCompile(`^[0-9a-fA-F-]{32,36}$`)
+
+func (a *App) jellyfinItems(ctx context.Context) []jellyfin.Item {
+	if !a.jf.Configured() {
+		return nil
+	}
+	a.itemsMu.Lock()
+	defer a.itemsMu.Unlock()
+	if a.items != nil && time.Since(a.itemsAt) < 20*time.Second {
+		return a.items
+	}
+	items, err := a.jf.Items(ctx)
+	if err != nil {
+		slog.Debug("jellyfin items", "err", err)
+		return a.items // keep the last good list
+	}
+	a.items, a.itemsAt = items, time.Now()
+	return items
+}
+
+func (a *App) handleLibrary(w http.ResponseWriter, r *http.Request) {
+	list, err := a.lib.List()
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, "Couldn't read the library folder. Check the media path.")
+		return
+	}
+	items := a.jellyfinItems(r.Context())
+	out := make([]LibraryEntry, 0, len(list))
+	for _, e := range list {
+		le := LibraryEntry{Entry: e}
+		if it := jellyfin.MatchPath(items, e.AbsPath); it != nil {
+			le.InJellyfin = true
+			if it.HasPoster {
+				le.Poster = "/api/poster/" + it.ID
+			}
+			if a.cfg.JellyfinPublicURL != "" {
+				le.JellyfinURL = a.cfg.JellyfinPublicURL + "/web/index.html#!/details?id=" + it.ID
+			}
+		}
+		out = append(out, le)
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"entries": out})
+}
+
+func (a *App) handlePoster(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	if !jfIDRe.MatchString(id) || !a.jf.Configured() {
+		http.NotFound(w, r)
+		return
+	}
+	body, ctype, err := a.jf.Poster(r.Context(), id, 360)
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	defer body.Close()
+	if !strings.HasPrefix(ctype, "image/") || strings.Contains(ctype, "svg") {
+		http.NotFound(w, r)
+		return
+	}
+	w.Header().Set("Content-Type", ctype)
+	w.Header().Set("Cache-Control", "private, max-age=3600")
+	w.Header().Set("Content-Security-Policy", "default-src 'none'")
+	_, _ = copyN(w, body, 8<<20)
+}
+
+var streamable = map[string]string{
+	".mp4": "video/mp4", ".m4v": "video/mp4", ".webm": "video/webm", ".mov": "video/quicktime",
+	".mkv": "video/x-matroska", ".ogv": "video/ogg",
+}
+
+func (a *App) handleStream(w http.ResponseWriter, r *http.Request) {
+	f, st, err := a.lib.OpenFile(r.PathValue("id"), r.URL.Query().Get("file"))
+	if err != nil {
+		writeErr(w, http.StatusNotFound, "That file isn't in the library any more.")
+		return
+	}
+	defer f.Close()
+	ctype, ok := streamable[strings.ToLower(path.Ext(st.Name()))]
+	if !ok {
+		writeErr(w, http.StatusUnsupportedMediaType, "Only video files can be previewed.")
+		return
+	}
+	// Large files take longer than the server's normal write timeout.
+	_ = http.NewResponseController(w).SetWriteDeadline(time.Time{})
+	w.Header().Set("Content-Type", ctype)
+	w.Header().Set("Content-Security-Policy", "sandbox")
+	w.Header().Set("Cache-Control", "private, no-store")
+	w.Header().Set("Content-Disposition", mime.FormatMediaType("inline", map[string]string{"filename": st.Name()}))
+	http.ServeContent(w, r, st.Name(), st.ModTime(), f)
+}
+
+func (a *App) handleDeleteEntry(w http.ResponseWriter, r *http.Request) {
+	if r.URL.Query().Get("confirm") != "delete" {
+		writeErr(w, http.StatusBadRequest, "Deleting needs confirmation.")
+		return
+	}
+	e, err := a.lib.Get(r.PathValue("id"))
+	if err != nil {
+		writeErr(w, http.StatusNotFound, "That item isn't in the library any more.")
+		return
+	}
+	var warnings []string
+	removed := 0
+
+	// 1. Remove matching torrents (and their files) from qBittorrent.
+	if tors, err := a.qb.Torrents(r.Context()); err != nil {
+		warnings = append(warnings, "Couldn't reach qBittorrent, so its torrent entry may still be listed.")
+	} else {
+		var hashes []string
+		for _, t := range tors {
+			if e.Contains(t.ContentPath) {
+				hashes = append(hashes, t.Hash)
+			}
+		}
+		if len(hashes) > 0 {
+			if err := a.qb.Delete(r.Context(), true, hashes...); err != nil {
+				warnings = append(warnings, "Couldn't remove the torrent from qBittorrent.")
+			} else {
+				removed = len(hashes)
+			}
+		}
+	}
+	// 2. Delete whatever is still on disk.
+	if _, err := a.lib.Delete(r.PathValue("id")); err != nil && !errors.Is(err, media.ErrNotFound) {
+		slog.Error("delete failed", "err", err)
+		writeErr(w, http.StatusInternalServerError, "Couldn't delete the files. Check that the media folder is writable.")
+		return
+	}
+	a.lib.Invalidate()
+	// 3. Tell Jellyfin.
+	if a.jf.Configured() {
+		_ = a.jf.PathDeleted(r.Context(), e.AbsPath)
+		if err := a.jf.Refresh(r.Context()); err != nil {
+			warnings = append(warnings, "Deleted, but Jellyfin couldn't be told. It will catch up on its next scan.")
+		}
+		a.itemsMu.Lock()
+		a.itemsAt = time.Time{}
+		a.itemsMu.Unlock()
+	}
+	a.dropStateCache()
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "torrentsRemoved": removed, "warnings": warnings})
+}
+
+func (a *App) handleRefresh(w http.ResponseWriter, r *http.Request) {
+	if err := a.jf.Refresh(r.Context()); err != nil {
+		writeErr(w, http.StatusBadGateway, "Couldn't reach Jellyfin. Check the API key in your settings.")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
