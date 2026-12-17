@@ -135,8 +135,6 @@ func seed(media string, qb *fakes.QBT, jf *fakes.Jellyfin) {
 		{"TV", "Night.Sky.Documentary.S01", "Night.Sky.S01E01.mp4"},
 	}
 	clip := makeClip(media)
-	// a risky file inside a download, to show the flag
-	_ = os.WriteFile(filepath.Join(media, "library", "Movies", "Tears.of.Steel.2012", "install-codec.exe"), []byte("x"), 0o644)
 	var items []fakes.JItem
 	for i, f := range films {
 		dir := filepath.Join(media, "library", f.cat, f.folder)
@@ -160,6 +158,10 @@ func seed(media string, qb *fakes.QBT, jf *fakes.Jellyfin) {
 		qb.Seed(qbt.Torrent{Hash: fmt.Sprintf("%040x", i+1), Name: f.folder, Category: f.cat, State: "stalledUP", Progress: 1,
 			Size: 800 << 20, Downloaded: 800 << 20, ContentPath: dir, AddedOn: past.Unix(), NumSeeds: 0})
 	}
+	// a risky file inside a download, to show the flag
+	risky := filepath.Join(media, "library", "Movies", "Tears.of.Steel.2012", "install-codec.exe")
+	_ = os.WriteFile(risky, []byte("x"), 0o644)
+	_ = os.Chtimes(risky, time.Now().Add(-45*time.Hour), time.Now().Add(-45*time.Hour))
 	jf.SetItems(items)
 	now := time.Now().Unix()
 	qb.Seed(qbt.Torrent{Hash: demoHash("ubuntu"), Name: "ubuntu-24.04.1-desktop-amd64.iso", Category: "Other", State: "downloading", Progress: 0.42, Size: 6_200 << 20, Downloaded: 2_604 << 20, DLSpeed: 8_400_000, ETA: 450, NumSeeds: 38, NumLeechs: 6, AddedOn: now - 600})
