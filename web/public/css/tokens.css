@@ -1,0 +1,107 @@
+/* Slynk design tokens. This is the single source of truth for colour, type, space and shape.
+   Dark is the default; light follows the system unless the user picks one (data-theme on <html>). */
+
+@font-face { font-family: "Space Grotesk"; src: url("/fonts/space-grotesk-latin-wght-normal.woff2") format("woff2"); font-weight: 300 700; font-display: swap; }
+@font-face { font-family: "Inter"; src: url("/fonts/inter-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url("/fonts/jetbrains-mono-latin-wght-normal.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+
+:root {
+  /* Brand */
+  --violet: #7c5cff;
+  --violet-hover: #9a80ff;
+  --teal: #2ee6c5;
+  --warning: #ffb547;
+  --danger: #ff5c7a;
+  --gradient: linear-gradient(135deg, #7c5cff 0%, #2ee6c5 100%);
+
+  /* Type */
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-ui: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+  /* Space (8px grid), shape, motion */
+  --s1: 8px; --s2: 16px; --s3: 24px; --s4: 32px; --s5: 40px; --s6: 48px;
+  --radius: 14px; --radius-sm: 10px; --radius-pill: 999px;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --dur: 180ms;
+  --topbar-h: 64px;
+
+  color-scheme: dark;
+}
+
+/* Dark (default) */
+:root, :root[data-theme="dark"] {
+  --bg: #0b0d12;            /* Ink */
+  --surface: #151922;
+  --raised: #1e2430;
+  --line: #2a3140;
+  --text: #e8ecf3;
+  --muted: #8a93a6;
+  --control: #67718a;               /* borders of inputs and switches (3:1) */
+
+  --accent: var(--violet);          /* decorative: focus rings, icons, bars */
+  --accent-text: #a995ff;           /* violet used as text/links on dark */
+  --ok: var(--teal);
+  --ok-text: var(--teal);
+  --warn-text: var(--warning);
+  --bad: var(--danger);
+  --bad-text: #ff7d95;
+
+  --on-gradient: #05060a;           /* text on the signature gradient */
+  --danger-fill: #ff5c7a;
+  --on-danger: #05060a;
+
+  --glass: rgb(11 13 18 / .72);
+  --shadow: 0 1px 0 rgb(255 255 255 / .03) inset, 0 8px 24px rgb(0 0 0 / .35);
+  --glow-ok: 0 0 0 1px rgb(46 230 197 / .5), 0 0 36px rgb(46 230 197 / .35);
+  --glow-bad: 0 0 0 1px rgb(255 92 122 / .45), 0 0 28px rgb(255 92 122 / .25);
+  --track-ok: rgb(46 230 197 / .16);
+  --track-bad: rgb(255 92 122 / .14);
+  --track-wait: rgb(255 181 71 / .14);
+}
+
+/* Light */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f7f8fb;
+  --surface: #ffffff;
+  --raised: #eef0f6;
+  --line: #d9dde8;
+  --text: #0f1320;
+  --muted: #566074;
+  --control: #7a8397;
+
+  --accent: #6a4af0;
+  --accent-text: #5a3bea;
+  --ok: #0c9a82;
+  --ok-text: #066b5a;
+  --warn-text: #8a5200;
+  --bad: #d92d52;
+  --bad-text: #b3203f;
+
+  --on-gradient: #05060a;
+  --danger-fill: #d92d52;
+  --on-danger: #ffffff;
+
+  --glass: rgb(247 248 251 / .78);
+  --shadow: 0 1px 2px rgb(15 19 32 / .06), 0 8px 24px rgb(15 19 32 / .08);
+  --glow-ok: 0 0 0 1px rgb(12 154 130 / .5), 0 0 28px rgb(46 230 197 / .35);
+  --glow-bad: 0 0 0 1px rgb(217 45 82 / .45), 0 0 24px rgb(217 45 82 / .2);
+  --track-ok: rgb(12 154 130 / .14);
+  --track-bad: rgb(217 45 82 / .1);
+  --track-wait: rgb(255 181 71 / .22);
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    color-scheme: light;
+    --bg: #f7f8fb; --surface: #ffffff; --raised: #eef0f6; --line: #d9dde8; --text: #0f1320; --muted: #566074; --control: #7a8397;
+    --accent: #6a4af0; --accent-text: #5a3bea; --ok: #0c9a82; --ok-text: #066b5a; --warn-text: #8a5200;
+    --bad: #d92d52; --bad-text: #b3203f; --on-gradient: #05060a; --danger-fill: #d92d52; --on-danger: #ffffff;
+    --glass: rgb(247 248 251 / .78);
+    --shadow: 0 1px 2px rgb(15 19 32 / .06), 0 8px 24px rgb(15 19 32 / .08);
+    --glow-ok: 0 0 0 1px rgb(12 154 130 / .5), 0 0 28px rgb(46 230 197 / .35);
+    --glow-bad: 0 0 0 1px rgb(217 45 82 / .45), 0 0 24px rgb(217 45 82 / .2);
+    --track-ok: rgb(12 154 130 / .14); --track-bad: rgb(217 45 82 / .1); --track-wait: rgb(255 181 71 / .22);
+  }
+}

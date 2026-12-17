@@ -1,0 +1,19 @@
+{
+  "name": "slynk-e2e",
+  "private": true,
+  "type": "module",
+  "description": "Browser tests and tooling for Slynk. Not shipped in the image.",
+  "scripts": {
+    "test": "playwright test --project=demo",
+    "test:stack": "playwright test --project=stack",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "biome check ."
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.10.0",
+    "@biomejs/biome": "^2.0.0",
+    "@playwright/test": "^1.50.0",
+    "@types/node": "^24.0.0",
+    "typescript": "^5.7.0"
+  }
+}

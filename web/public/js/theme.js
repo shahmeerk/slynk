@@ -1,0 +1,7 @@
+// Runs before first paint so the chosen theme doesn't flash. Kept tiny and dependency free.
+(function () {
+  try {
+    var t = localStorage.getItem("slynk-theme");
+    if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
+  } catch (e) { /* storage blocked: follow the system */ }
+})();

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -4 206 72" role="img" aria-label="Slynk">
+  <g transform="translate(0 -2) scale(.95)"><defs><linearGradient id="fig" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7C5CFF"/><stop offset="1" stop-color="#2EE6C5"/></linearGradient>
+    <mask id="fim1" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64"><rect width="64" height="64" fill="#fff"/><g clip-path="url(#fim1c)"><g fill="none" stroke="#000" stroke-width="10.8"><rect x="20" y="29" width="40" height="26" rx="13"/></g></g></mask><mask id="fim2" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64"><rect width="64" height="64" fill="#fff"/><g clip-path="url(#fim2c)"><g fill="none" stroke="#000" stroke-width="10.8"><rect x="4" y="9" width="40" height="26" rx="13"/></g></g></mask>
+    <clipPath id="fim1c"><circle cx="22.05" cy="35" r="8.5"/></clipPath><clipPath id="fim2c"><circle cx="41.95" cy="29" r="8.5"/></clipPath></defs>
+  <g fill="none" stroke="url(#fig)" stroke-width="6" stroke-linecap="round">
+    <g mask="url(#fim1)"><rect x="4" y="9" width="40" height="26" rx="13"/></g><g mask="url(#fim2)"><rect x="20" y="29" width="40" height="26" rx="13"/></g></g>
+  <path d="M41.2 36.4V47.6L50.6 42Z" fill="#2EE6C5" stroke="#2EE6C5" stroke-width="2" stroke-linejoin="round"/></g>
+  <g transform="translate(68 0)"><defs><linearGradient id="fwg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7C5CFF"/><stop offset="1" stop-color="#2EE6C5"/></linearGradient></defs><g fill="none" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round">
+  <g stroke="#E8ECF3">
+   <path d="M19 24.5C17.2 20.8 13.8 18.8 10.4 18.8C6 18.8 3.4 21 3.4 24C3.4 27.8 7.4 28.8 11.2 29.7C15.6 30.7 19.4 32 19.4 35.4C19.4 38.8 15.8 41 11.2 41C7 41 3.8 39.2 2.4 35.6"/>
+   <path d="M33 3.5V37.5"/>
+   <path d="M47 19V29.5C47 36.5 50.8 40.5 56.4 40.5C62 40.5 66 36.5 66 29.5V19"/>
+   <path d="M79 19V40M79 29C79 22.2 83.4 18.8 88.4 18.8C93.8 18.8 96.6 22.4 96.6 28.4V40"/>
+   <path d="M107 3.5V40M126 19.5L107.5 32.2M114.4 28.2L127 40"/>
+  </g>
+  <path d="M66 19V47C66 56 61 61 55 61C48 61 45.5 55.5 48.6 52.2C51 49.8 55.5 51 55.6 54.4" stroke="url(#fwg)"/></g></g></svg>
