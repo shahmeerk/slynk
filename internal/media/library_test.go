@@ -128,17 +128,17 @@ func TestSymlinksNeverEscape(t *testing.T) {
 	}
 	id := encodeID("Movies", "Real")
 	if f, _, err := l.OpenFile(id, "evil.mp4"); err == nil {
-		f.Close()
+		_ = f.Close()
 		t.Fatal("opened a file through an escaping symlink")
 	}
 	if f, _, err := l.OpenFile(id, "../../../private.mp4"); err == nil {
-		f.Close()
+		_ = f.Close()
 		t.Fatal("opened a file outside the entry")
 	}
 	if f, _, err := l.OpenFile(id, "movie.mp4"); err != nil {
 		t.Fatal("couldn't open a legitimate file:", err)
 	} else {
-		f.Close()
+		_ = f.Close()
 	}
 	// deleting the entry must not delete what the symlink points to
 	if _, err := l.Delete(id); err != nil {

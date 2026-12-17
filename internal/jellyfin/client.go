@@ -54,7 +54,7 @@ func (c *Client) Health(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
 		return fmt.Errorf("jellyfin answered %d", resp.StatusCode)
 	}
@@ -69,7 +69,7 @@ func (c *Client) post(ctx context.Context, path string, body any) error {
 	if err != nil {
 		return err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode/100 != 2 {
 		return fmt.Errorf("jellyfin answered %d for %s", resp.StatusCode, path)
 	}
@@ -111,7 +111,7 @@ func (c *Client) Items(ctx context.Context) ([]Item, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("jellyfin answered %d listing items", resp.StatusCode)
 	}
@@ -133,7 +133,7 @@ func (c *Client) Poster(ctx context.Context, id string, maxWidth int) (body io.R
 		return nil, "", err
 	}
 	if resp.StatusCode != http.StatusOK {
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		return nil, "", fmt.Errorf("jellyfin answered %d", resp.StatusCode)
 	}
 	return resp.Body, resp.Header.Get("Content-Type"), nil

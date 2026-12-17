@@ -206,6 +206,7 @@ func TestCSRFAndOriginProtection(t *testing.T) {
 	req.Header.Set("X-CSRF-Token", good)
 	req.Header.Set("Origin", "https://evil.example")
 	resp, _ := e.hc.Do(req)
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != 403 {
 		t.Fatalf("cross-origin request = %d, want 403", resp.StatusCode)
 	}
@@ -217,6 +218,7 @@ func TestCSRFAndOriginProtection(t *testing.T) {
 func TestSecurityHeaders(t *testing.T) {
 	e := newEnv(t, nil)
 	resp, _ := http.Get(e.srv.URL + "/")
+	defer func() { _ = resp.Body.Close() }()
 	for h, want := range map[string]string{"X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer"} {
 		if resp.Header.Get(h) != want {
 			t.Errorf("%s = %q", h, resp.Header.Get(h))

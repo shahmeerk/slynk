@@ -10,7 +10,9 @@ export function bytes(n) {
 }
 
 /** @param {number} n bytes per second */
-export function speed(n) { return n > 0 ? `${bytes(n)}/s` : "0 B/s"; }
+export function speed(n) {
+  return n > 0 ? `${bytes(n)}/s` : "0 B/s";
+}
 
 /** @param {number} s seconds, -1 when unknown */
 export function eta(s) {
@@ -34,7 +36,14 @@ const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
 export function ago(when) {
   const d = typeof when === "number" ? when * 1000 : new Date(when).getTime();
   const s = (d - Date.now()) / 1000;
-  const steps = /** @type {[number, Intl.RelativeTimeFormatUnit][]} */ ([[60, "second"], [3600, "minute"], [86400, "hour"], [2592000, "day"], [31536000, "month"], [Infinity, "year"]]);
+  const steps = /** @type {[number, Intl.RelativeTimeFormatUnit][]} */ ([
+    [60, "second"],
+    [3600, "minute"],
+    [86400, "hour"],
+    [2592000, "day"],
+    [31536000, "month"],
+    [Infinity, "year"],
+  ]);
   let div = 1;
   for (const [limit, unit] of steps) {
     if (Math.abs(s) < limit) return Math.abs(s) < 45 && unit === "second" ? "just now" : rtf.format(Math.round(s / div), unit);
@@ -44,4 +53,7 @@ export function ago(when) {
 }
 
 /** @param {string} s */
-export function initial(s) { const m = s.match(/[\p{L}\p{N}]/u); return m ? m[0].toUpperCase() : "S"; }
+export function initial(s) {
+  const m = s.match(/[\p{L}\p{N}]/u);
+  return m ? m[0].toUpperCase() : "S";
+}

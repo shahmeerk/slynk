@@ -60,9 +60,11 @@ func (g *Gluetun) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		var b struct{ Status string }
 		_ = json.NewDecoder(r.Body).Decode(&b)
 		if b.Status == "running" {
-			g.status, g.upAt = "starting", time.Now().Add(g.ConnectDelay)
-			if g.ConnectDelay == 0 {
-				g.status = "running"
+			if g.statusLocked() == "stopped" { // asking a running tunnel to start is a no-op, like the real thing
+				g.status, g.upAt = "starting", time.Now().Add(g.ConnectDelay)
+				if g.ConnectDelay == 0 {
+					g.status = "running"
+				}
 			}
 		} else {
 			g.status = "stopped"

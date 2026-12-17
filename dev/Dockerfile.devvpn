@@ -1,0 +1,14 @@
+# syntax=docker/dockerfile:1
+# Stand-in for gluetun in the local dev stack. Not used in production.
+FROM golang:1.26-alpine AS build
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+COPY . .
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/devvpn ./cmd/slynk-devvpn
+
+FROM scratch
+COPY --from=build /out/devvpn /devvpn
+USER 65532:65532
+ENTRYPOINT ["/devvpn"]
+HEALTHCHECK --interval=5s --timeout=3s --retries=5 CMD ["/devvpn", "healthcheck"]

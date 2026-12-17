@@ -66,7 +66,7 @@ func (a *App) handleAdd(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			data, err := io.ReadAll(io.LimitReader(f, maxTorrentFile+1))
-			f.Close()
+			_ = f.Close()
 			if err != nil || len(data) > maxTorrentFile || !LooksLikeTorrent(data) {
 				writeErr(w, http.StatusBadRequest, fmt.Sprintf("%q doesn't look like a .torrent file.", fh.Filename))
 				return

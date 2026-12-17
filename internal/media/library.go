@@ -114,7 +114,7 @@ func (l *Library) List() ([]Entry, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer root.Close()
+	defer func() { _ = root.Close() }()
 	out := []Entry{}
 	for _, c := range l.cats {
 		dir := path.Join("library", c.Dir)
@@ -165,11 +165,11 @@ func (l *Library) scan(root *os.Root, cat, dir string, de fs.DirEntry) Entry {
 	}
 	_ = fs.WalkDir(root.FS(), rel, func(p string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() || d.Type()&fs.ModeSymlink != 0 {
-			return nil
+			return nil //nolint:nilerr // unreadable entries and symlinks are skipped, not fatal
 		}
 		fi, err := d.Info()
 		if err != nil || !fi.Mode().IsRegular() {
-			return nil
+			return nil //nolint:nilerr // same: skip what we can't read
 		}
 		add(p, strings.TrimPrefix(p, rel+"/"), fi.Size())
 		if fi.ModTime().After(e.Added) {
@@ -209,7 +209,7 @@ func (l *Library) Delete(id string) (Entry, error) {
 	if err != nil {
 		return Entry{}, err
 	}
-	defer root.Close()
+	defer func() { _ = root.Close() }()
 	if err := root.RemoveAll(path.Join("library", l.catDirName(e.Category), e.Name)); err != nil {
 		return Entry{}, err
 	}
@@ -236,14 +236,14 @@ func (l *Library) OpenFile(id, file string) (*os.File, os.FileInfo, error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	defer root.Close()
+	defer func() { _ = root.Close() }()
 	f, err := root.Open(rel)
 	if err != nil {
 		return nil, nil, ErrNotFound
 	}
 	st, err := f.Stat()
 	if err != nil || !st.Mode().IsRegular() {
-		f.Close()
+		_ = f.Close()
 		return nil, nil, ErrNotFound
 	}
 	return f, st, nil

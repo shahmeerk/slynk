@@ -1,5 +1,5 @@
-import { test, expect, signIn } from "./fixtures";
 import { Buffer } from "node:buffer";
+import { expect, signIn, test } from "./fixtures";
 
 const MAGNET = "magnet:?xt=urn:btih:c12fe1c06bba254a9dc9f519b335aa7c1367a88a&dn=Big+Buck+Bunny";
 
@@ -78,7 +78,8 @@ test.describe("adding downloads", () => {
 
   test("upload a .torrent file", async ({ app }) => {
     await app.locator("#file").setInputFiles({
-      name: "debian-12.torrent", mimeType: "application/x-bittorrent",
+      name: "debian-12.torrent",
+      mimeType: "application/x-bittorrent",
       buffer: Buffer.from("d8:announce20:http://t.example/ann4:infod6:lengthi1e4:name1:aee"),
     });
     await expect(app.getByText("debian-12.torrent")).toBeVisible();

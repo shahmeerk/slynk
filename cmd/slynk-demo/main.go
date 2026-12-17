@@ -38,12 +38,12 @@ func main() {
 	if media == "" {
 		d, err := os.MkdirTemp("", "slynk-demo-")
 		must(err)
-		defer os.RemoveAll(d)
+		defer func() { _ = os.RemoveAll(d) }()
 		media = d
 	}
 	data, err := os.MkdirTemp("", "slynk-demo-data-")
 	must(err)
-	defer os.RemoveAll(data)
+	defer func() { _ = os.RemoveAll(data) }()
 
 	gl := fakes.NewGluetun("demo-gluetun-key")
 	if !*fast {

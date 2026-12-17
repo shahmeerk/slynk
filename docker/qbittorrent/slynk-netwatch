@@ -1,0 +1,14 @@
+#!/usr/bin/with-contenv sh
+# qBittorrent lives inside the VPN container's network. If that container is restarted or recreated,
+# this container is left in a dead network (eth0 is gone) and can never reach the VPN again.
+# Exit when that happens so Docker's restart policy starts us again inside the new network.
+# (No Docker socket needed. Nothing can leak meanwhile: a dead network has no route anywhere.)
+sleep 30
+while true; do
+  if [ ! -e /sys/class/net/eth0 ]; then
+    echo "[slynk-netwatch] the VPN container's network is gone; restarting so qBittorrent can rejoin it"
+    /run/s6/basedir/bin/halt
+    sleep 60
+  fi
+  sleep 10
+done

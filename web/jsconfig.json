@@ -1,0 +1,8 @@
+{
+  "compilerOptions": {
+    "target": "ES2022", "module": "ESNext", "moduleResolution": "Bundler", "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "checkJs": true, "allowJs": true, "noEmit": true, "strict": true, "skipLibCheck": true
+  },
+  "include": ["public/js/**/*.js"],
+  "exclude": ["public/js/icons.js"]
+}

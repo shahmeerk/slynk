@@ -1,0 +1,84 @@
+# Local development stack: REAL qBittorrent + REAL Jellyfin + the real panel, with a fake VPN.
+# The tunnel network is `internal`, so qBittorrent cannot reach the internet at all from here,
+# and DHT/peer discovery are switched off, so running tests never touches a swarm.
+# Start with `make dev-stack` (see CONTRIBUTING.md). All data lives in dev/data (git-ignored).
+name: slynk-dev
+
+services:
+  gluetun:                      # fake VPN, named like the real thing so the panel config is identical
+    build: { context: .., dockerfile: dev/Dockerfile.devvpn }
+    restart: unless-stopped
+    environment: { GLUETUN_API_KEY: dev-gluetun-key }
+    networks: [vpnnet]
+
+  qbittorrent:
+    image: lscr.io/linuxserver/qbittorrent:5.3.1
+    restart: unless-stopped
+    network_mode: "service:gluetun"
+    depends_on: { gluetun: { condition: service_healthy, restart: true } }
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      PUID: "1000"
+      PGID: "1000"
+      WEBUI_PORT: "8080"
+      QBT_USERNAME: slynk
+      QBT_PASSWORD: dev-qbt-password
+      QBT_OFFLINE: "1"          # dev only: no DHT / PeX / LSD
+    volumes:
+      - ./data/qbittorrent:/config
+      - ./data/media:/media
+      - ../docker/qbittorrent/10-slynk.sh:/custom-cont-init.d/10-slynk.sh:ro
+      - ../docker/qbittorrent/slynk-netwatch:/custom-services.d/slynk-netwatch:ro
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS -o /dev/null http://localhost:8080/ || exit 1"]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 5
+
+  jellyfin:
+    image: jellyfin/jellyfin:12.4
+    restart: unless-stopped
+    user: "1000:1000"
+    ports: ["127.0.0.1:18096:8096"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - ./data/jellyfin/config:/config
+      - ./data/jellyfin/cache:/cache
+      - ./data/media/library:/media/library:ro
+    networks: [front]
+
+  slynk:
+    build: { context: .., args: { VERSION: dev } }
+    image: slynk:dev
+    restart: unless-stopped
+    user: "1000:1000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: ["/tmp:size=32m"]
+    ports: ["127.0.0.1:18443:8443"]
+    env_file: [{ path: ./data/panel.env, required: false }]   # written by e2e/stack/bootstrap.mjs (Jellyfin API key)
+    environment:
+      SLYNK_PASSWORD_HASH: ${DEV_PASSWORD_HASH:?run through `make dev-stack`}
+      SLYNK_QBT_URL: http://gluetun:8080
+      SLYNK_QBT_USER: slynk
+      SLYNK_QBT_PASSWORD: dev-qbt-password
+      SLYNK_GLUETUN_URL: http://gluetun:8000
+      SLYNK_GLUETUN_API_KEY: dev-gluetun-key
+      SLYNK_JELLYFIN_URL: http://jellyfin:8096
+      SLYNK_JELLYFIN_PUBLIC_URL: http://127.0.0.1:18096
+      SLYNK_DISK_WARN_GB: "0"
+      SLYNK_DISK_MIN_GB: "0"
+      SLYNK_MEDIA_DIR: /media
+    volumes:
+      - ./data/media:/media
+      - ./data/slynk:/data
+    networks: [vpnnet, front]
+
+networks:
+  vpnnet: { internal: true }    # no route to the internet
+  front: {}

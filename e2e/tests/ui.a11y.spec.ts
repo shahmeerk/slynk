@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
-import { test, expect, signIn, PASSWORD } from "./fixtures";
 import type { Page } from "@playwright/test";
+import { expect, PASSWORD, signIn, test } from "./fixtures";
 
 // WCAG 2.2 AA: axe rules tagged for A and AA (contrast included).
 const tags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
@@ -31,7 +31,11 @@ for (const scheme of ["dark", "light"] as const) {
       await page.waitForTimeout(600);
       await scan(page, "home");
 
-      await page.getByRole("listitem").filter({ hasText: "Metropolis" }).getByRole("button", { name: /^Remove/ }).click();
+      await page
+        .getByRole("listitem")
+        .filter({ hasText: "Metropolis" })
+        .getByRole("button", { name: /^Remove/ })
+        .click();
       await scan(page, "remove dialog");
       await page.getByRole("button", { name: "Cancel" }).click();
 
@@ -47,7 +51,10 @@ for (const scheme of ["dark", "light"] as const) {
       await page.getByRole("link", { name: "Library" }).first().click();
       await expect(page.locator(".tile img").first()).toBeVisible();
       await scan(page, "library");
-      await page.getByRole("button", { name: /^Delete for good/ }).first().click();
+      await page
+        .getByRole("button", { name: /^Delete for good/ })
+        .first()
+        .click();
       await scan(page, "delete dialog");
       await page.getByRole("button", { name: "Cancel" }).click();
       await page.getByRole("button", { name: "Preview" }).first().click();

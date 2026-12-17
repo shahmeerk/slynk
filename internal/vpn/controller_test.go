@@ -12,11 +12,10 @@ import (
 )
 
 type rig struct {
-	gl   *fakes.Gluetun
-	qb   *fakes.QBT
-	ctl  *Controller
-	dir  string
-	srvs []*httptest.Server
+	gl  *fakes.Gluetun
+	qb  *fakes.QBT
+	ctl *Controller
+	dir string
 }
 
 func newRig(t *testing.T, dir string) *rig {

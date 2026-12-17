@@ -34,6 +34,7 @@ wanted = {
         "WebUI\\ServerDomains": "*",
     },
     "AutoRun": {"enabled": "false", "program": ""},
+    **({"BitTorrent": {"Session\\DHTEnabled": "false", "Session\\PeXEnabled": "false", "Session\\LSDEnabled": "false"}} if os.environ.get("QBT_OFFLINE") == "1" else {}),
     "LegalNotice": {"Accepted": "true"},
 }
 

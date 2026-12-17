@@ -23,9 +23,8 @@ type Client struct {
 	base, user, pass string
 	hc               *http.Client
 
-	mu      sync.Mutex
-	newAPI  *bool // true when the instance uses stop/start instead of pause/resume
-	version string
+	mu     sync.Mutex
+	newAPI *bool // true when the instance uses stop/start instead of pause/resume
 }
 
 // New returns a client for baseURL (no trailing slash).
@@ -45,7 +44,7 @@ func (c *Client) login(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("%w: %v", ErrUnreachable, err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	body, _ := io.ReadAll(io.LimitReader(resp.Body, 1024))
 	switch {
 	case resp.StatusCode == http.StatusForbidden:
@@ -73,7 +72,7 @@ func (c *Client) do(ctx context.Context, method, path string, body []byte, ctype
 			return nil, 0, fmt.Errorf("%w: %v", ErrUnreachable, err)
 		}
 		data, _ := io.ReadAll(io.LimitReader(resp.Body, 32<<20))
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		if resp.StatusCode == http.StatusForbidden && attempt == 0 {
 			if err := c.login(ctx); err != nil {
 				return nil, 0, err

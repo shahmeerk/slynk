@@ -21,7 +21,7 @@ export function h(tag, props, ...kids) {
   return el;
 }
 
-/** @param {Node} el @param {any[]} kids */
+/** @param {Element | DocumentFragment} el @param {any[]} kids */
 export function append(el, kids) {
   for (const k of kids.flat(Infinity)) {
     if (k == null || k === false) continue;
@@ -30,7 +30,9 @@ export function append(el, kids) {
 }
 
 /** @param {Node} el */
-export function clear(el) { while (el.firstChild) el.removeChild(el.firstChild); }
+export function clear(el) {
+  while (el.firstChild) el.removeChild(el.firstChild);
+}
 
 /**
  * A Lucide icon as an inline SVG (decorative unless a label is given).
@@ -58,5 +60,6 @@ export function setIcon(/** @type {HTMLElement} */ host, /** @type {string} */ n
   if (cur && cur.getAttribute("data-name") === name) return;
   const next = icon(name);
   next.setAttribute("data-name", name);
-  if (cur) cur.replaceWith(next); else host.prepend(next);
+  if (cur) cur.replaceWith(next);
+  else host.prepend(next);
 }

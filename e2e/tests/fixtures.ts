@@ -1,8 +1,8 @@
-import { test as base, expect, type Page } from "@playwright/test";
-import { spawn, type ChildProcess } from "node:child_process";
+import { type ChildProcess, spawn } from "node:child_process";
 import { createServer } from "node:net";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { test as base, expect, type Page } from "@playwright/test";
 
 export const PASSWORD = "slynk-demo-pass";
 const bin = join(dirname(fileURLToPath(import.meta.url)), "../../bin/slynk-demo");
@@ -27,7 +27,11 @@ export const test = base.extend<{ demo: Demo; app: Page } & Opts>({
     const p: ChildProcess = spawn(bin, ["-listen", `127.0.0.1:${port}`, "-fast", ...demoArgs], { stdio: "ignore" });
     const url = `http://127.0.0.1:${port}`;
     for (let i = 0; i < 100; i++) {
-      try { if ((await fetch(`${url}/healthz`)).ok) break; } catch { /* not up yet */ }
+      try {
+        if ((await fetch(`${url}/healthz`)).ok) break;
+      } catch {
+        /* not up yet */
+      }
       await new Promise((r) => setTimeout(r, 50));
     }
     await use({ url });

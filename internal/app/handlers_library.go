@@ -78,7 +78,7 @@ func (a *App) handlePoster(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	defer body.Close()
+	defer func() { _ = body.Close() }()
 	if !strings.HasPrefix(ctype, "image/") || strings.Contains(ctype, "svg") {
 		http.NotFound(w, r)
 		return
@@ -100,7 +100,7 @@ func (a *App) handleStream(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusNotFound, "That file isn't in the library any more.")
 		return
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	ctype, ok := streamable[strings.ToLower(path.Ext(st.Name()))]
 	if !ok {
 		writeErr(w, http.StatusUnsupportedMediaType, "Only video files can be previewed.")
