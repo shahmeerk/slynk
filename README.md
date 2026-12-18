@@ -46,8 +46,6 @@ Slynk ties four small pieces together and gives you **one simple page** to run t
 
 <p align="center">
   <img src="docs/screenshots/library-desktop.png" alt="Library with posters and Watch on TV buttons" width="420">
-  &nbsp;
-  <img src="docs/screenshots/home-mobile.png" alt="Slynk on a phone" width="190">
 </p>
 
 ## Quick start

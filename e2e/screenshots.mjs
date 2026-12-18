@@ -53,7 +53,7 @@ try {
     const { ctx, page } = await session(8471, opts);
     if (name === "desktop") await page.screenshot({ path: join(out, "login.png") });
     await login(page);
-    await page.screenshot({ path: join(out, `home-${name}.png`), fullPage: name.startsWith("mobile") });
+    if (!name.startsWith("mobile")) await page.screenshot({ path: join(out, `home-${name}.png`) }); // a full-page phone shot of Home is far too long
     await page.goto(`http://127.0.0.1:8471/#/library`);
     await page.locator(".tile").first().waitFor();
     await wait(800);
