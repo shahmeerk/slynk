@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # Slynk panel: a single static Go binary in an otherwise empty image.
-FROM --platform=$BUILDPLATFORM golang:1.26-alpine AS build
+FROM --platform=$BUILDPLATFORM golang:1.27-alpine AS build
 ARG TARGETOS TARGETARCH
 ARG VERSION=dev
 WORKDIR /src
