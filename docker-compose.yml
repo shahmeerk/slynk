@@ -17,7 +17,7 @@ services:
   # the three routes Slynk uses. Without this, the key could also read gluetun's settings, which include
   # your WireGuard private key.
   gluetun-auth:
-    image: busybox:1.37
+    image: busybox:1.38
     restart: "no"
     security_opt: ["no-new-privileges:true"]
     cap_drop: ["ALL"]
