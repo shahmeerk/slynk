@@ -70,7 +70,7 @@ services:
   # --- qBittorrent shares gluetun's network namespace: it can ONLY reach the internet through the VPN.
   qbittorrent:
     <<: *hardened
-    image: lscr.io/linuxserver/qbittorrent:5.3.1
+    image: lscr.io/linuxserver/qbittorrent:5.3.2
     network_mode: "service:gluetun"
     depends_on:
       gluetun: { condition: service_healthy, restart: true }   # restart together: qBittorrent lives in gluetun's network
